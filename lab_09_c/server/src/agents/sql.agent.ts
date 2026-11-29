@@ -2,6 +2,7 @@
  * SQL agent — answers questions from the live database.
  * Tools: list_tables · search_schema · run_readonly_sql
  *
+ * search_schema runs vector retrieval then an LLM reranker so only relevant DDL reaches this agent.
  * Unlike a fixed "generate → execute → answer" pipeline, the agent loop lets the model read a
  * database error (e.g. permission denied on a column) and correct its own query.
  */

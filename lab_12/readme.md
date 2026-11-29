@@ -1,5 +1,19 @@
 # Lab 12 — RAG Image Search
 
+## Target of this example
+
+Show how **visual RAG** works end to end: turn images into searchable text with a vision agent, store embeddings in **pgvector**, retrieve by keyword similarity, then improve ranking with an **LLM reranker**.
+
+In short, the lab teaches:
+
+1. **Index** — upload an image → vision `createAgent` extracts title, objects, tags, keywords → embed `indexedText` → save in Postgres + PGVector  
+2. **Search** — embed the query → vector similarity candidates → **reranker agent** scores relevance and drops weak matches  
+3. **UI** — upload + search in React; results show vector score, rerank score, and a short reason  
+
+Goal: a small, runnable demo of multimodal indexing + retrieval + LLM re-ranking — not a production image product.
+
+## What it is
+
 Visual RAG system: upload an image, index it with a LangChain vision agent, store embeddings in PostgreSQL + PGVector, then search by keywords with vector retrieval and an LLM reranker.
 
 ## Stack

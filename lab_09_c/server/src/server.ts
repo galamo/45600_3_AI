@@ -16,7 +16,7 @@ import { getEnv } from "./config/env.js";
 import { closePools } from "./db/pools.js";
 import { errorHandler, requestId } from "./http/middleware.js";
 import { apiRouter } from "./http/routes.js";
-import { logger, setLogLevel } from "./lib/logger.js";
+import { banner, color, logger, setLogLevel } from "./lib/logger.js";
 import { closeMermaidMcp } from "./services/mermaid-mcp.service.js";
 
 const env = getEnv(); // fail fast on bad config
@@ -72,6 +72,12 @@ app.use(errorHandler);
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const server = app.listen(env.PORT, () => {
+    banner("Lab 09 c · guarded supervisor graph", [
+      `${color.gray("url     :")} http://localhost:${env.PORT}`,
+      `${color.gray("models  :")} ${env.TESTING_MODEL} · sql ${env.SQL_BASED_MODEL}`,
+      `${color.gray("agents  :")} supervisor · docs · sql · reranker · diagram`,
+      `${color.gray("graph   :")} guardInput → supervisor → guardOutput`,
+    ]);
     logger.info(`Lab 09 c agents server on http://localhost:${env.PORT}`, {
       models: { default: env.TESTING_MODEL, sql: env.SQL_BASED_MODEL },
     });

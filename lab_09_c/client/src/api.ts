@@ -1,6 +1,6 @@
 /** Client side of the API contract (mirrors server/src/http/schemas.ts). */
 
-export type AgentName = "supervisor" | "docs_agent" | "sql_agent" | "diagram_agent";
+export type AgentName = "supervisor" | "docs_agent" | "sql_agent" | "diagram_agent" | "reranker_agent";
 
 export interface TraceEvent {
   id: string;

@@ -1,6 +1,6 @@
 /** Shared domain types (server ↔ client contract lives in http/schemas.ts). */
 
-export type AgentName = "supervisor" | "docs_agent" | "sql_agent" | "diagram_agent";
+export type AgentName = "supervisor" | "docs_agent" | "sql_agent" | "diagram_agent" | "reranker_agent";
 
 export type TraceKind =
   | "guard" // deterministic guardrail decision

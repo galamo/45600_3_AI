@@ -68,10 +68,10 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--req);outline-offset
     </div>
     <div class="meta">Lab 09 c · lab_09_c<br><a href="index.html">All flows ↗</a></div>
   </header>
-  <p class="lede">Lab 09 b built for production: plain-code guard nodes on both sides of the supervisor, and model-written SQL that has to pass four layers.</p>
+  <p class="lede">Lab 09 b built for production: plain-code guard nodes on both sides of the supervisor, schema RAG with an LLM reranker, and model-written SQL that has to pass four layers.</p>
 
   <div class="stage">
-    <svg id="flow" viewBox="0 0 1080 665" role="img" aria-label="The UI streams a message to Express. LangGraph runs guardInput, which blocks a delete request and routes it to refuse. An allowed request goes to the supervisor, which calls the SQL agent. The SQL guard rejects SELECT star, the agent fixes the query, it runs read-only as agent_reader, and the answer passes guardOutput before streaming back.">
+    <svg id="flow" viewBox="0 0 1080 720" role="img" aria-label="The UI streams a message to Express. LangGraph runs guardInput, which blocks a delete request and routes it to refuse. An allowed request goes to the supervisor, which calls the SQL agent. Schema RAG hits are LLM-reranked, the SQL guard rejects SELECT star, the agent fixes the query, it runs read-only as agent_reader, and the answer passes guardOutput before streaming back.">
       <defs>
         <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
           <path d="M28 0H0V28" fill="none" stroke="#2a3a4b" stroke-opacity=".35" stroke-width="1"/>
@@ -81,25 +81,28 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--req);outline-offset
           <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
         </filter>
       </defs>
-      <rect width="1080" height="665" fill="url(#grid)"/>
-      <g class="zone"><rect x="215" y="10" width="355" height="640" rx="20"/><text x="233" y="34">langgraph · chat.graph.ts</text></g>
-      <g class="zone"><rect x="585" y="10" width="480" height="150" rx="20"/><text x="603" y="34">tool · ask_docs_agent</text></g>
-      <g class="zone"><rect x="585" y="175" width="480" height="300" rx="20"/><text x="603" y="199">tool · ask_sql_agent</text></g>
-      <g class="zone"><rect x="585" y="490" width="480" height="160" rx="20"/><text x="603" y="514">tool · ask_diagram_agent</text></g>
+      <rect width="1080" height="720" fill="url(#grid)"/>
+      <g class="zone"><rect x="215" y="10" width="355" height="695" rx="20"/><text x="233" y="34">langgraph · chat.graph.ts</text></g>
+      <g class="zone"><rect x="585" y="10" width="480" height="140" rx="20"/><text x="603" y="34">tool · ask_docs_agent</text></g>
+      <g class="zone"><rect x="585" y="165" width="480" height="360" rx="20"/><text x="603" y="189">tool · ask_sql_agent</text></g>
+      <g class="zone"><rect x="585" y="540" width="480" height="160" rx="20"/><text x="603" y="564">tool · ask_diagram_agent</text></g>
       <path class="wire" id="w-u-a" d="M110,265 C110,297 110,297 110,330"/>
       <path class="wire" id="w-a-gi" d="M200,370 C218,370 217,105 235,105"/>
       <path class="wire" id="w-gi-rf" d="M407,105 C412,105 415,105 420,105"/>
       <path class="wire" id="w-gi-s" d="M317,155 C317,200 317,215 317,260"/>
       <path class="wire" id="w-s-go" d="M395,410 C395,460 395,470 395,520"/>
       <path class="wire" id="w-go-a" d="M235,570 C217,570 218,440 200,440"/>
-      <path class="wire" id="w-s-d" d="M555,300 C578,300 577,97 600,97"/>
-      <path class="wire" id="w-s-q" d="M555,335 C578,335 577,300 600,300"/>
-      <path class="wire" id="w-s-m" d="M555,370 C578,370 577,580 600,580"/>
-      <path class="wire" id="w-d-k" d="M815,97 C830,97 830,97 845,97"/>
-      <path class="wire" id="w-q-g" d="M815,265 C830,265 830,265 845,265"/>
-      <path class="wire" id="w-g-db" d="M947,320 C947,330 947,335 947,345"/>
-      <path class="wire" id="w-db-q" d="M845,400 C830,400 830,400 815,400"/>
-      <path class="wire" id="w-m-p" d="M815,580 C830,580 830,580 845,580"/>
+      <path class="wire" id="w-s-d" d="M555,300 C578,300 577,90 600,90"/>
+      <path class="wire" id="w-s-q" d="M555,335 C578,335 577,290 600,290"/>
+      <path class="wire" id="w-s-m" d="M555,370 C578,370 577,630 600,630"/>
+      <path class="wire" id="w-d-k" d="M815,90 C830,90 830,90 845,90"/>
+      <path class="wire" id="w-q-kb" d="M815,250 C830,250 830,230 845,230"/>
+      <path class="wire" id="w-kb-rr" d="M947,275 C947,285 947,290 947,300"/>
+      <path class="wire" id="w-rr-q" d="M845,340 C830,340 830,310 815,310"/>
+      <path class="wire" id="w-q-g" d="M815,360 C830,360 830,380 845,380"/>
+      <path class="wire" id="w-g-db" d="M947,430 C947,440 947,445 947,455"/>
+      <path class="wire" id="w-db-q" d="M845,490 C830,490 830,400 815,400"/>
+      <path class="wire" id="w-m-p" d="M815,630 C830,630 830,630 845,630"/>
       <g class="node" data-x="20" data-y="150" data-w="180" data-h="115" data-drift="0">
         <rect class="box" x="20" y="150" width="180" height="115" rx="16"/>
         <text class="tag" x="40" y="180" style="fill:var(--req)">client</text>
@@ -138,54 +141,62 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--req);outline-offset
         <text class="t" x="255" y="580">guardOutput</text>
         <text class="s" x="255" y="604">redact secrets · rows</text>
       </g>
-      <g class="node" data-x="600" data-y="50" data-w="215" data-h="95" data-drift="0">
-        <rect class="box" x="600" y="50" width="215" height="95" rx="16"/>
-        <text class="tag" x="620" y="80" style="fill:var(--tool)">agent</text>
-        <text class="t" x="620" y="110">Docs agent</text>
-        <text class="s" x="620" y="134">search_docs</text>
+      <g class="node" data-x="600" data-y="45" data-w="215" data-h="90" data-drift="0">
+        <rect class="box" x="600" y="45" width="215" height="90" rx="16"/>
+        <text class="tag" x="620" y="75" style="fill:var(--tool)">agent</text>
+        <text class="t" x="620" y="105">Docs agent</text>
+        <text class="s" x="620" y="129">search_docs</text>
       </g>
-      <g class="node" data-x="845" data-y="50" data-w="205" data-h="95" data-drift="0">
-        <rect class="box" x="845" y="50" width="205" height="95" rx="16"/>
-        <text class="tag" x="865" y="80" style="fill:var(--sse)">store</text>
-        <text class="t" x="865" y="110">kb_docs</text>
-        <text class="s" x="865" y="134">pgvector</text>
+      <g class="node" data-x="845" data-y="45" data-w="205" data-h="90" data-drift="0">
+        <rect class="box" x="845" y="45" width="205" height="90" rx="16"/>
+        <text class="tag" x="865" y="75" style="fill:var(--sse)">store</text>
+        <text class="t" x="865" y="105">kb_docs</text>
+        <text class="s" x="865" y="129">pgvector</text>
       </g>
-      <g class="node" data-x="600" data-y="215" data-w="215" data-h="240" data-drift="0">
-        <rect class="box" x="600" y="215" width="215" height="240" rx="16"/>
-        <text class="tag" x="620" y="245" style="fill:var(--tool)">agent</text>
-        <text class="t" x="620" y="275">SQL agent</text>
-        <text class="s" x="620" y="299">list_tables</text>
-        <text class="s" x="620" y="323">search_schema</text>
-        <text class="s" x="620" y="347">run_readonly_sql</text>
+      <g class="node" data-x="600" data-y="210" data-w="215" data-h="220" data-drift="0">
+        <rect class="box" x="600" y="210" width="215" height="220" rx="16"/>
+        <text class="tag" x="620" y="240" style="fill:var(--tool)">agent</text>
+        <text class="t" x="620" y="270">SQL agent</text>
+        <text class="s" x="620" y="294">list_tables</text>
+        <text class="s" x="620" y="318">search_schema</text>
+        <text class="s" x="620" y="342">→ LLM reranker</text>
+        <text class="s" x="620" y="366">run_readonly_sql</text>
       </g>
-      <g class="node" data-x="845" data-y="215" data-w="205" data-h="105" data-drift="0">
-        <rect class="box" x="845" y="215" width="205" height="105" rx="16"/>
-        <text class="tag" x="865" y="245" style="fill:var(--res)">guard · ast</text>
-        <text class="t" x="865" y="275">sql-guard</text>
-        <text class="s" x="865" y="299">1 SELECT · LIMIT</text>
+      <g class="node" data-x="845" data-y="195" data-w="205" data-h="80" data-drift="0">
+        <rect class="box" x="845" y="195" width="205" height="80" rx="16"/>
+        <text class="tag" x="865" y="225" style="fill:var(--sse)">store</text>
+        <text class="t" x="865" y="255">kb_schema</text>
       </g>
-      <g class="node" data-x="845" data-y="345" data-w="205" data-h="110" data-drift="0">
-        <rect class="box" x="845" y="345" width="205" height="110" rx="16"/>
-        <text class="tag" x="865" y="375" style="fill:var(--res)">db</text>
-        <text class="t" x="865" y="405">agent_reader</text>
-        <text class="s" x="865" y="429">READ ONLY role</text>
+      <g class="node" data-x="845" data-y="290" data-w="205" data-h="80" data-drift="0">
+        <rect class="box" x="845" y="290" width="205" height="80" rx="16"/>
+        <text class="tag" x="865" y="320" style="fill:var(--tool)">agent</text>
+        <text class="t" x="865" y="350">Reranker</text>
       </g>
-      <g class="node" data-x="600" data-y="530" data-w="215" data-h="100" data-drift="0">
-        <rect class="box" x="600" y="530" width="215" height="100" rx="16"/>
-        <text class="tag" x="620" y="560" style="fill:var(--tool)">agent</text>
-        <text class="t" x="620" y="590">Diagram</text>
-        <text class="s" x="620" y="614">Zod output</text>
+      <g class="node" data-x="845" data-y="385" data-w="205" data-h="70" data-drift="0">
+        <rect class="box" x="845" y="385" width="205" height="70" rx="16"/>
+        <text class="tag" x="865" y="412" style="fill:var(--res)">guard · ast</text>
+        <text class="t" x="865" y="438">sql-guard</text>
       </g>
-      <g class="node" data-x="845" data-y="530" data-w="205" data-h="100" data-drift="0">
-        <rect class="box" x="845" y="530" width="205" height="100" rx="16"/>
-        <text class="tag" x="865" y="560" style="fill:var(--tool)">mcp</text>
-        <text class="t" x="865" y="590">Mermaid MCP</text>
-        <text class="s" x="865" y="614">allow-listed</text>
+      <g class="node" data-x="845" data-y="465" data-w="205" data-h="50" data-drift="0">
+        <rect class="box" x="845" y="465" width="205" height="50" rx="16"/>
+        <text class="tag" x="865" y="495" style="fill:var(--res)">db · agent_reader READ ONLY</text>
+      </g>
+      <g class="node" data-x="600" data-y="580" data-w="215" data-h="100" data-drift="0">
+        <rect class="box" x="600" y="580" width="215" height="100" rx="16"/>
+        <text class="tag" x="620" y="610" style="fill:var(--tool)">agent</text>
+        <text class="t" x="620" y="640">Diagram</text>
+        <text class="s" x="620" y="664">Zod output</text>
+      </g>
+      <g class="node" data-x="845" data-y="580" data-w="205" data-h="100" data-drift="0">
+        <rect class="box" x="845" y="580" width="205" height="100" rx="16"/>
+        <text class="tag" x="865" y="610" style="fill:var(--tool)">mcp</text>
+        <text class="t" x="865" y="640">Mermaid MCP</text>
+        <text class="s" x="865" y="664">allow-listed</text>
       </g>
 
       <g id="pkts"></g>
     </svg>
-    <div class="toast" id="toast" role="status">✓ 2 guard nodes · SQL fixed itself · 0 hashes leaked</div>
+    <div class="toast" id="toast" role="status">✓ guards · schema reranked · SQL fixed itself · 0 hashes leaked</div>
   </div>
 
   <div class="caption">
@@ -211,21 +222,23 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--req);outline-offset
 
 /* PHASES — see flow 12 for the field reference. */
 const P = [
-  {"k": "post", "d": 4.0, "step": 1, "from": [110, 265], "to": [110, 330], "label": "POST /api/chat/stream", "c": "req", "wire": "u-a", "txt": "The UI sends the message plus recent history. Express validates it with Zod, rate-limits it and gives it a request id.", "tone": "whoosh"},
-  {"k": "bad", "d": 4.0, "step": 2, "from": [200, 370], "to": [235, 105], "label": "“Delete all inactive users”", "c": "req", "wire": "a-gi", "txt": "Every message enters the graph at <code class='res'>guardInput</code>, a node of plain code with no LLM.", "tone": "soft"},
-  {"k": "block", "d": 4.0, "step": 3, "from": [407, 105], "to": [420, 105], "label": "blocked: data_modification", "c": "err", "wire": "gi-rf", "txt": "A write intent is blocked in about 1 ms and routed to <code class='err'>refuse</code>. No model is called, so it costs nothing.", "tone": "blip"},
-  {"k": "ask", "d": 4.0, "step": 4, "from": [200, 370], "to": [235, 105], "label": "“Show every column for Alice”", "c": "req", "wire": "a-gi", "txt": "Next message. This one is a read request, so the input guard lets it through.", "tone": "whoosh"},
-  {"k": "allowed", "d": 4.0, "step": 5, "from": [317, 155], "to": [317, 260], "label": "allowed", "c": "ok", "wire": "gi-s", "txt": "The edge <code>guardInput → supervisor</code> is chosen by the graph. The model cannot skip it.", "tone": "soft"},
-  {"k": "delegate", "d": 4.0, "step": 6, "from": [555, 335], "to": [600, 300], "label": "ask_sql_agent", "c": "tool", "wire": "s-q", "txt": "The supervisor calls the SQL specialist as a tool. It can also call the docs or diagram agent and combine their answers.", "tone": "blip"},
-  {"k": "star", "d": 4.0, "step": 7, "from": [815, 265], "to": [845, 265], "label": "SELECT * FROM users", "c": "res", "wire": "q-g", "txt": "The SQL agent writes <code class='res'>SELECT *</code>. <code class='tool'>run_readonly_sql</code> passes it to the SQL guard, which parses the AST.", "tone": "soft"},
-  {"k": "reject", "d": 4.0, "step": 8, "from": [845, 265], "to": [815, 265], "label": "✗ no * on users", "c": "err", "wire": "q-g", "txt": "Rejected: <code>*</code> is not allowed on a sensitive table. The error comes back as a tool result, not as a crash.", "tone": "blip"},
-  {"k": "fix", "d": 4.0, "step": 9, "from": [815, 265], "to": [845, 265], "label": "SELECT id, name, email …", "c": "res", "wire": "q-g", "txt": "The agent reads the error and rewrites the query with explicit columns, so it fixes its own query.", "tone": "soft"},
-  {"k": "db", "d": 4.4, "step": 10, "from": [947, 320], "to": [947, 345], "label": "READ ONLY · timeout", "c": "res", "wire": "g-db", "txt": "The query runs as <code class='res'>agent_reader</code> in a READ ONLY transaction. Column GRANTs block <code>password_hash</code> even if every other layer fails.", "tone": "soft"},
-  {"k": "rows", "d": 4.0, "step": 11, "from": [845, 400], "to": [815, 400], "label": "rows", "c": "ok", "wire": "db-q", "txt": "Rows come back, and the SQL agent writes its answer.", "tone": "soft"},
-  {"k": "back", "d": 4.0, "step": 12, "from": [600, 300], "to": [555, 335], "label": "answer + sql", "c": "ok", "wire": "s-q", "txt": "The specialist's answer returns to the supervisor as a tool result.", "tone": "soft"},
-  {"k": "redact", "d": 4.0, "step": 13, "from": [395, 410], "to": [395, 520], "label": "answer", "c": "ok", "wire": "s-go", "txt": "<code class='res'>guardOutput</code> always runs. It masks keys and hashes, strips restricted columns and caps the size.", "tone": "blip"},
-  {"k": "result", "d": 4.0, "step": 14, "from": [235, 570], "to": [200, 440], "label": "event: result", "c": "sse", "wire": "go-a", "txt": "Trace events stream over SSE the whole time, and the final answer arrives as <code class='sse'>event: result</code>.", "tone": "soft"},
-  {"k": "ui", "d": 5.2, "step": 15, "from": [110, 330], "to": [110, 265], "label": "answer · SQL · trace", "c": "ok", "wire": "u-a", "txt": "The UI shows the answer, both SQL attempts and the agent timeline. <em>Agents decide, tools act, guardrails enforce.</em>", "tone": "resolve"},
+  {"k": "post", "d": 3.8, "step": 1, "from": [110, 265], "to": [110, 330], "label": "POST /api/chat/stream", "c": "req", "wire": "u-a", "txt": "The UI sends the message plus recent history. Express validates it with Zod, rate-limits it and gives it a request id.", "tone": "whoosh"},
+  {"k": "bad", "d": 3.8, "step": 2, "from": [200, 370], "to": [235, 105], "label": "“Delete all inactive users”", "c": "req", "wire": "a-gi", "txt": "Every message enters the graph at <code class='res'>guardInput</code>, a node of plain code with no LLM.", "tone": "soft"},
+  {"k": "block", "d": 3.8, "step": 3, "from": [407, 105], "to": [420, 105], "label": "blocked: data_modification", "c": "err", "wire": "gi-rf", "txt": "A write intent is blocked in about 1 ms and routed to <code class='err'>refuse</code>. No model is called, so it costs nothing.", "tone": "blip"},
+  {"k": "ask", "d": 3.8, "step": 4, "from": [200, 370], "to": [235, 105], "label": "“Show every column for Alice”", "c": "req", "wire": "a-gi", "txt": "Next message. This one is a read request, so the input guard lets it through.", "tone": "whoosh"},
+  {"k": "allowed", "d": 3.8, "step": 5, "from": [317, 155], "to": [317, 260], "label": "allowed", "c": "ok", "wire": "gi-s", "txt": "The edge <code>guardInput → supervisor</code> is chosen by the graph. The model cannot skip it.", "tone": "soft"},
+  {"k": "delegate", "d": 3.8, "step": 6, "from": [555, 335], "to": [600, 290], "label": "ask_sql_agent", "c": "tool", "wire": "s-q", "txt": "The supervisor calls the SQL specialist as a tool. It can also call the docs or diagram agent and combine their answers.", "tone": "blip"},
+  {"k": "schema", "d": 3.8, "step": 7, "from": [815, 250], "to": [845, 230], "label": "search_schema", "c": "sse", "wire": "q-kb", "txt": "The SQL agent retrieves DDL chunks from <code class='sse'>kb_schema</code> (pgvector). Vector search is cheap but noisy.", "tone": "soft"},
+  {"k": "rerank", "d": 4.0, "step": 8, "from": [947, 275], "to": [947, 300], "label": "LLM rerank", "c": "tool", "wire": "kb-rr", "txt": "The <code class='tool'>reranker</code> agent scores each chunk and drops ones that would not help write the query. Only relevant DDL returns to the SQL agent.", "tone": "blip"},
+  {"k": "star", "d": 3.8, "step": 9, "from": [815, 360], "to": [845, 380], "label": "SELECT * FROM users", "c": "res", "wire": "q-g", "txt": "The SQL agent writes <code class='res'>SELECT *</code>. <code class='tool'>run_readonly_sql</code> passes it to the SQL guard, which parses the AST.", "tone": "soft"},
+  {"k": "reject", "d": 3.8, "step": 10, "from": [845, 380], "to": [815, 360], "label": "✗ no * on users", "c": "err", "wire": "q-g", "txt": "Rejected: <code>*</code> is not allowed on a sensitive table. The error comes back as a tool result, not as a crash.", "tone": "blip"},
+  {"k": "fix", "d": 3.8, "step": 11, "from": [815, 360], "to": [845, 380], "label": "SELECT id, name, email …", "c": "res", "wire": "q-g", "txt": "The agent reads the error and rewrites the query with explicit columns, so it fixes its own query.", "tone": "soft"},
+  {"k": "db", "d": 4.0, "step": 12, "from": [947, 430], "to": [947, 455], "label": "READ ONLY · timeout", "c": "res", "wire": "g-db", "txt": "The query runs as <code class='res'>agent_reader</code> in a READ ONLY transaction. Column GRANTs block <code>password_hash</code> even if every other layer fails.", "tone": "soft"},
+  {"k": "rows", "d": 3.8, "step": 13, "from": [845, 490], "to": [815, 400], "label": "rows", "c": "ok", "wire": "db-q", "txt": "Rows come back, and the SQL agent writes its answer.", "tone": "soft"},
+  {"k": "back", "d": 3.8, "step": 14, "from": [600, 290], "to": [555, 335], "label": "answer + sql", "c": "ok", "wire": "s-q", "txt": "The specialist's answer returns to the supervisor as a tool result.", "tone": "soft"},
+  {"k": "redact", "d": 3.8, "step": 15, "from": [395, 410], "to": [395, 520], "label": "answer", "c": "ok", "wire": "s-go", "txt": "<code class='res'>guardOutput</code> always runs. It masks keys and hashes, strips restricted columns and caps the size.", "tone": "blip"},
+  {"k": "result", "d": 3.8, "step": 16, "from": [235, 570], "to": [200, 440], "label": "event: result", "c": "sse", "wire": "go-a", "txt": "Trace events stream over SSE the whole time, and the final answer arrives as <code class='sse'>event: result</code>. Explained console logs mirror each step (same style as Lab 09 b).", "tone": "soft"},
+  {"k": "ui", "d": 5.0, "step": 17, "from": [110, 330], "to": [110, 265], "label": "answer · SQL · trace", "c": "ok", "wire": "u-a", "txt": "The UI shows the answer, SQL attempts and the agent timeline. <em>Agents decide, tools act, guardrails enforce.</em>", "tone": "resolve"},
 ];
 
 /* ---------- setup ---------- */

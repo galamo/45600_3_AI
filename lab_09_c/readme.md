@@ -4,7 +4,7 @@
 
 Same data, same questions, same `.env` keys as Lab 09 b. You can compare the two labs side by side.
 
-> ▶ **Animated flow:** [L09c-langgraph-guardrails-supervisor.html](../../demo/Flows/L09c-langgraph-guardrails-supervisor.html): guardInput blocks a write, then the SQL agent fixes a rejected `SELECT *`.
+> ▶ **Animated flow:** [L09c-langgraph-guardrails-supervisor.html](../docs/L09c-langgraph-guardrails-supervisor.html): guardInput blocks a write, schema RAG is LLM-reranked, then the SQL agent fixes a rejected `SELECT *`.
 
 ---
 
@@ -49,6 +49,8 @@ flowchart TD
   DOCS -->|search_docs| KB1[("kb_docs<br/>pgvector")]
   SQLA -->|list_tables| POL["access-policy.ts"]
   SQLA -->|search_schema| KB2[("kb_schema<br/>pgvector")]
+  KB2 --> RR["reranker_agent<br/>LLM relevance filter"]
+  RR --> SQLA
   SQLA -->|run_readonly_sql| GUARD["sql-guard<br/>AST · allow-list · LIMIT"]
   GUARD --> RO[("Postgres as agent_reader<br/>READ ONLY · column GRANTs")]
   DIA -->|list_tables / search_docs| POL
@@ -74,6 +76,7 @@ lab_09_c/
         supervisor.agent.ts   specialists exposed as tools (agents-as-tools)
         docs.agent.ts         RAG over the docs
         sql.agent.ts          self-correcting read-only analyst
+        reranker.agent.ts     LLM relevance filter on schema RAG hits
         diagram.agent.ts      Mermaid, Zod structured output
         runtime.ts            createAgent + middleware (call limits, retry), invoke + tracing
         prompts/index.ts      all system prompts
@@ -249,8 +252,45 @@ Agents, their tools, models and limits (used by the UI sidebar). Contains no sec
 | `REQUEST_TIMEOUT_MS` | `90000` | whole request; in-flight LLM calls are cancelled |
 | `RATE_LIMIT_PER_MINUTE` | `20` | per IP, on the chat endpoints |
 | `LOG_LEVEL` | `info` | JSON-lines logs with request ids; secrets are masked |
+| `LOG_CHUNKS` | (on) | set `0` to hide chunk previews (count still shown) |
+| `LOG_PREVIEW` | `120` | characters shown per chunk / answer preview |
+| `FORCE_COLOR` / `NO_COLOR` | — | force or disable ANSI colors in explained flow logs |
 
 An existing Lab 09 b `.env` works as-is: the new keys all have defaults.
+
+---
+
+## Reading the console logs
+
+Every `/api/chat` (and stream) prints its whole flow to the server console — same explained style as Lab 09 b (`createLogger` / `banner` in `lib/logger.ts`):
+
+```text
+==========================================================================================
+                                   NEW REQUEST 6f1c9a2b
+  question: How many active users exist in the system?
+==========================================================================================
+[6f1c9a2b +    2ms] [Graph] → guardInput · check injection / writes / secrets / length
+[6f1c9a2b +    2ms] [Graph] ✔ input guard passed → supervisor
+------------------------------------- ▶ Supervisor -------------------------------------
+[6f1c9a2b +  812ms] [Tools] 🔧 tool call ask_sql_agent …
+-------------------------------------- ▶ SQL Agent -------------------------------------
+[6f1c9a2b + 1200ms] [search_schema] → 1/2 · vector retrieval (kb_schema)
+[6f1c9a2b + 1450ms] [Schema Retriever] 📚 retrieved 6 chunks from kb_schema (k=6)
+[6f1c9a2b + 1450ms] [search_schema] → 2/2 · LLM reranker
+--------------------------------------- ▶ Reranker -------------------------------------
+[6f1c9a2b + 2100ms] [Reranker] ✔ kept 3/6 (dropped 3)
+[6f1c9a2b + 2800ms] [DB Executor] ✔ SQL guard passed
+[6f1c9a2b + 2850ms] [DB Executor] ✔ 1 row(s) returned
+---------------------------------- ◀ SQL Agent (2100ms) --------------------------------
+==========================================================================================
+                             REQUEST 6f1c9a2b DONE in 4200ms
+==========================================================================================
+```
+
+- `=====` frames one request. `----- ▶ / ◀` marks entering and leaving an agent, with its duration.
+- `[id +ms]` is the request id and the time since the request started, so concurrent requests stay readable.
+- 🤖 is an LLM call, 🔧 a tool call (including `mcp:<tool>`), and 📚 a retrieval (count + score + preview).
+- Graph nodes log `guardInput` / `refuse` / `supervisor` / `guardOutput` so you can see blocked vs allowed paths without reading the UI trace.
 
 ---
 

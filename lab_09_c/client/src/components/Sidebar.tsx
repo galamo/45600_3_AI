@@ -41,7 +41,13 @@ export function Sidebar({ meta, healthy, theme, onToggleTheme, onNewChat, open, 
             <div className="side-agent-head">
               <span className="dot" />
               <span>{AGENTS[a.name].label}</span>
-              <span className="muted tiny">{meta?.models[a.name === "docs_agent" ? "docs" : a.name === "sql_agent" ? "sql" : a.name === "diagram_agent" ? "diagram" : "supervisor"]?.replace(/^.*\//, "")}</span>
+              <span className="muted tiny">{meta?.models[
+                a.name === "docs_agent" ? "docs"
+                  : a.name === "sql_agent" ? "sql"
+                    : a.name === "diagram_agent" ? "diagram"
+                      : a.name === "reranker_agent" ? "reranker"
+                        : "supervisor"
+              ]?.replace(/^.*\//, "")}</span>
             </div>
             <div className="tool-chips">
               {a.tools.map((t) => <code key={t}>{t}</code>)}

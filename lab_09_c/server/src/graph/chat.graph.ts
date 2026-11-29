@@ -15,8 +15,11 @@ import { runSupervisor } from "../agents/supervisor.agent.js";
 import { getEnv } from "../config/env.js";
 import { checkInput, normalizeInput } from "../guardrails/input-guard.js";
 import { sanitizeText } from "../guardrails/output-guard.js";
+import { createLogger } from "../lib/logger.js";
 import { currentContext, recordEvent } from "../lib/request-context.js";
 import type { ChatTurn, GuardVerdict } from "../types.js";
+
+const log = createLogger("Graph", "gray");
 
 const ChatState = Annotation.Root({
   question: Annotation<string>(),
@@ -29,6 +32,7 @@ type State = typeof ChatState.State;
 const HISTORY_MESSAGE_CHARS = 1500;
 
 function guardInputNode(state: State): Partial<State> {
+  log.step("guardInput · check injection / writes / secrets / length");
   const question = normalizeInput(state.question);
   const verdict = checkInput(question, getEnv().MAX_QUESTION_CHARS);
   recordEvent({
@@ -38,16 +42,22 @@ function guardInputNode(state: State): Partial<State> {
     status: verdict.allowed ? "ok" : "blocked",
     detail: verdict.allowed ? "passed" : verdict.category,
   });
+  if (verdict.allowed) log.success("input guard passed → supervisor");
+  else log.warn(`input guard blocked: ${verdict.category} — ${verdict.reason}`);
   return { question, verdict };
 }
 
 function refuseNode(state: State): Partial<State> {
-  return { answer: state.verdict?.reason ?? "I can't help with that request." };
+  log.step("refuse · no LLM call");
+  const answer = state.verdict?.reason ?? "I can't help with that request.";
+  log.info(answer);
+  return { answer };
 }
 
 async function supervisorNode(state: State): Promise<Partial<State>> {
   // History comes from the client (stateless server). It is trimmed, length-capped and
   // re-normalised; it can only add context — every tool still enforces its own rules.
+  log.step("supervisor · agents-as-tools");
   const turns = state.history.slice(-getEnv().MAX_HISTORY_TURNS * 2);
   const messages: BaseMessage[] = turns.map((t) => {
     const content = normalizeInput(t.content).slice(0, HISTORY_MESSAGE_CHARS);
@@ -58,13 +68,16 @@ async function supervisorNode(state: State): Promise<Partial<State>> {
 }
 
 function guardOutputNode(state: State): Partial<State> {
+  log.step("guardOutput · redact secrets · re-attach diagram");
   let answer = sanitizeText(state.answer || "Sorry — I couldn't produce an answer. Please rephrase and try again.");
   // If the supervisor paraphrased away the diagram, re-attach it from the artifacts.
   const diagrams = currentContext()?.artifacts.diagrams ?? [];
   if (diagrams.length && !answer.includes("```mermaid")) {
     answer += `\n\n\`\`\`mermaid\n${diagrams[diagrams.length - 1]}\n\`\`\``;
+    log.info("re-attached Mermaid diagram from artifacts");
   }
   recordEvent({ kind: "guard", agent: "graph", name: "output_guard", status: "ok", detail: "sanitized" });
+  log.success("output guard done");
   return { answer };
 }
 

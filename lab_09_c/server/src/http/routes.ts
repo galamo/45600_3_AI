@@ -39,12 +39,19 @@ export function apiRouter(): Router {
   router.get("/meta", (_req, res) => {
     res.json({
       graph: GRAPH_DESCRIPTION,
-      models: { supervisor: env.TESTING_MODEL, docs: env.TESTING_MODEL, sql: env.SQL_BASED_MODEL, diagram: env.TESTING_MODEL },
+      models: {
+        supervisor: env.TESTING_MODEL,
+        docs: env.TESTING_MODEL,
+        sql: env.SQL_BASED_MODEL,
+        diagram: env.TESTING_MODEL,
+        reranker: env.TESTING_MODEL,
+      },
       mermaidMcp: isMermaidMcpConfigured(),
       agents: [
         { name: "supervisor", tools: ["ask_docs_agent", "ask_sql_agent", "ask_diagram_agent"] },
         { name: "docs_agent", tools: ["search_docs"] },
         { name: "sql_agent", tools: ["list_tables", "search_schema", "run_readonly_sql"] },
+        { name: "reranker_agent", tools: ["(internal) schema relevance"] },
         { name: "diagram_agent", tools: ["list_tables", "search_docs", ...(isMermaidMcpConfigured() ? ["mermaid MCP"] : [])] },
       ],
       limits: { maxQuestionChars: env.MAX_QUESTION_CHARS, maxHistoryTurns: env.MAX_HISTORY_TURNS, sqlMaxRows: env.SQL_MAX_ROWS },

@@ -18,8 +18,17 @@ import type { z } from "zod";
 import type { BaseMessage } from "@langchain/core/messages";
 import type { DynamicStructuredTool } from "@langchain/core/tools";
 import { createChatModel } from "../lib/llm.js";
+import { createLogger, type FlowLogger } from "../lib/logger.js";
 import { currentContext, markAgentUsed, recordEvent } from "../lib/request-context.js";
 import type { AgentName } from "../types.js";
+
+const AGENT_LOG: Record<AgentName, FlowLogger> = {
+  supervisor: createLogger("Supervisor", "magenta"),
+  docs_agent: createLogger("Docs Agent", "green"),
+  sql_agent: createLogger("SQL Agent", "blue"),
+  diagram_agent: createLogger("Diagram Agent", "cyan"),
+  reranker_agent: createLogger("Reranker", "yellow"),
+};
 
 export interface AgentSpec {
   name: AgentName;
@@ -75,22 +84,30 @@ export interface AgentRun {
 /** Invokes an agent with tracing, cancellation (client disconnect / timeout) and a recursion cap. */
 export async function invokeAgent(name: AgentName, agent: BuiltAgent, messages: BaseMessage[], detail?: string): Promise<AgentRun> {
   const ctx = currentContext();
+  const log = AGENT_LOG[name];
+  const flowStarted = log.start(detail ?? `${messages.length} message(s)`);
   const started = Date.now();
   markAgentUsed(name);
   recordEvent({ kind: "agent_start", agent: name, detail });
   try {
-    const result = await agent.invoke({ messages }, { recursionLimit: 30, signal: ctx?.signal });
+    const result = await log.time("createAgent invoke", () =>
+      agent.invoke({ messages }, { recursionLimit: 30, signal: ctx?.signal })
+    );
     const text = finalText(result.messages as BaseMessage[]);
     recordEvent({ kind: "agent_end", agent: name, status: "ok", durationMs: Date.now() - started });
+    log.end(flowStarted, text || "(empty)");
     return { text, structured: (result as { structuredResponse?: unknown }).structuredResponse };
   } catch (err) {
+    const message = err instanceof Error ? err.message.slice(0, 160) : String(err);
     recordEvent({
       kind: "agent_end",
       agent: name,
       status: "error",
-      detail: err instanceof Error ? err.message.slice(0, 160) : String(err),
+      detail: message,
       durationMs: Date.now() - started,
     });
+    log.error(message);
+    log.end(flowStarted, "error");
     throw err;
   }
 }

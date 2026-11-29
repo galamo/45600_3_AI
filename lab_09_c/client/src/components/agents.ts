@@ -5,6 +5,7 @@ export const AGENTS: Record<AgentName | "graph", { label: string; short: string;
   supervisor: { label: "Supervisor", short: "router", color: "var(--c-supervisor)" },
   docs_agent: { label: "Docs agent", short: "RAG", color: "var(--c-docs)" },
   sql_agent: { label: "SQL agent", short: "read-only", color: "var(--c-sql)" },
+  reranker_agent: { label: "Reranker", short: "schema RAG", color: "var(--c-rerank)" },
   diagram_agent: { label: "Diagram agent", short: "Mermaid", color: "var(--c-diagram)" },
   graph: { label: "Guardrail", short: "graph", color: "var(--c-guard)" },
 };

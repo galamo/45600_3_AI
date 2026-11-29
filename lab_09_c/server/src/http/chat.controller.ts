@@ -9,7 +9,7 @@
 import type { Request, Response } from "express";
 import { getEnv } from "../config/env.js";
 import { runChat } from "../graph/chat.graph.js";
-import { logger } from "../lib/logger.js";
+import { banner, color, logger, preview } from "../lib/logger.js";
 import { createContext, runWithContext, type RequestContext } from "../lib/request-context.js";
 import type { TraceEvent } from "../types.js";
 import { ChatRequestSchema, type ChatResponse } from "./schemas.js";
@@ -32,25 +32,52 @@ function buildAbort(res: Response): { controller: AbortController; dispose: () =
 }
 
 async function execute(ctx: RequestContext, message: string, history: Parameters<typeof runChat>[1]): Promise<ChatResponse> {
-  const { answer, verdict } = await runWithContext(ctx, () => runChat(message, history));
-  const response: ChatResponse = {
-    requestId: ctx.requestId,
-    answer,
-    blocked: verdict.allowed ? null : { category: verdict.category ?? "blocked", reason: verdict.reason ?? "" },
-    agents: ctx.artifacts.agents,
-    sql: ctx.artifacts.sql,
-    sources: ctx.artifacts.sources,
-    diagrams: ctx.artifacts.diagrams,
-    trace: ctx.trace,
-    durationMs: Date.now() - ctx.startedAt,
-  };
-  logger.info("chat completed", {
-    blocked: response.blocked?.category ?? null,
-    agents: response.agents,
-    sqlQueries: response.sql.length,
-    durationMs: response.durationMs,
+  return runWithContext(ctx, async () => {
+    const shortId = ctx.requestId.slice(0, 8);
+    banner(`NEW REQUEST ${shortId}`, [
+      `${color.gray("time    :")} ${new Date(ctx.startedAt).toISOString()}`,
+      `${color.gray("question:")} ${color.bold(message)}`,
+      ...(history.length ? [`${color.gray("history :")} ${history.length} turn(s)`] : []),
+    ]);
+    try {
+      const { answer, verdict } = await runChat(message, history);
+      const response: ChatResponse = {
+        requestId: ctx.requestId,
+        answer,
+        blocked: verdict.allowed ? null : { category: verdict.category ?? "blocked", reason: verdict.reason ?? "" },
+        agents: ctx.artifacts.agents,
+        sql: ctx.artifacts.sql,
+        sources: ctx.artifacts.sources,
+        diagrams: ctx.artifacts.diagrams,
+        trace: ctx.trace,
+        durationMs: Date.now() - ctx.startedAt,
+      };
+      banner(
+        `REQUEST ${shortId} DONE in ${response.durationMs}ms`,
+        [
+          `${color.gray("blocked :")} ${response.blocked ? color.red(response.blocked.category) : color.green("no")}`,
+          `${color.gray("agents  :")} ${color.bold(response.agents.join(", ") || "(none)")}`,
+          ...(response.sql.length ? [`${color.gray("sql     :")} ${response.sql.length} quer${response.sql.length === 1 ? "y" : "ies"}`] : []),
+          `${color.gray("answer  :")} ${preview(response.answer, 200)}`,
+        ],
+        response.blocked ? color.yellow : color.green
+      );
+      logger.info("chat completed", {
+        blocked: response.blocked?.category ?? null,
+        agents: response.agents,
+        sqlQueries: response.sql.length,
+        durationMs: response.durationMs,
+      });
+      return response;
+    } catch (err) {
+      banner(
+        `REQUEST ${shortId} FAILED after ${Date.now() - ctx.startedAt}ms`,
+        [color.red(err instanceof Error ? err.stack || err.message : String(err))],
+        color.red
+      );
+      throw err;
+    }
   });
-  return response;
 }
 
 export async function chatJson(req: Request, res: Response): Promise<void> {

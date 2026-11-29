@@ -11,8 +11,10 @@ flowchart LR
   subgraph specialists["specialist agents (tools of the supervisor)"]
     docs[docs_agent<br/>search_docs]
     sql[sql_agent<br/>list_tables · search_schema · run_readonly_sql]
+    rerank[reranker_agent<br/>LLM relevance on schema RAG]
     diagram[diagram_agent<br/>list_tables · search_docs · Mermaid MCP]
   end
   supervisor -. ask_docs_agent .-> docs
   supervisor -. ask_sql_agent .-> sql
+  sql -. search_schema .-> rerank
   supervisor -. ask_diagram_agent .-> diagram
