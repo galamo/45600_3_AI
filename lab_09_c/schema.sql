@@ -1,11 +1,12 @@
--- SSO application schema for lab_09_c (users, permissions, audit, sports resources)
--- Tables: users, permissions, users_permissions, audit_login
+-- SSO application schema for lab_09_c (users, permissions, audit, sports resources, flights)
+-- Tables: users, permissions, users_permissions, audit_login, resource, resource_booking, flights_booking
 
 -- Required for schema RAG (vector embeddings)
 CREATE EXTENSION IF NOT EXISTS vector;
 -- CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- Drop tables if they exist (reverse dependency order for clean rerun)
+DROP TABLE IF EXISTS flights_booking;
 DROP TABLE IF EXISTS resource_booking;
 DROP TABLE IF EXISTS resource;
 DROP TABLE IF EXISTS audit_login;
@@ -94,6 +95,14 @@ CREATE INDEX idx_resource_booking_resource_id ON resource_booking(resource_id);
 CREATE INDEX idx_resource_booking_user_id ON resource_booking(user_id);
 CREATE INDEX idx_resource_booking_start_time ON resource_booking(start_time);
 
+-- Flights booking: flight_id, from, to, date
+CREATE TABLE flights_booking (
+    flight_id   SERIAL PRIMARY KEY,
+    "from"      VARCHAR(255) NOT NULL,
+    "to"        VARCHAR(255) NOT NULL,
+    date        DATE NOT NULL
+);
+
 -- Comment for RAG: tables and relationships
 COMMENT ON TABLE users IS 'SSO users: email, display_name, active flag';
 COMMENT ON TABLE permissions IS 'Permission definitions: code (e.g. admin_users), name, description';
@@ -101,5 +110,6 @@ COMMENT ON TABLE users_permissions IS 'Junction: which user has which permission
 COMMENT ON TABLE audit_login IS 'Login audit: user_id, email_used, ip, success, created_at';
 COMMENT ON TABLE resource IS 'Sports resources: name, type (football, tennis, basketball)';
 COMMENT ON TABLE resource_booking IS 'Bookings: resource_id, user_id, start_time, end_time';
+COMMENT ON TABLE flights_booking IS 'Flight bookings: flight_id, from, to, date';
 
 

@@ -42,6 +42,7 @@ function getAgent() {
     tools: [],
     responseFormat: RerankSchema,
     maxModelCalls: 2,
+    // No tools — runtime uses providerStrategy and skips toolCallLimitMiddleware.
     maxToolCalls: 0,
   });
   return agent;

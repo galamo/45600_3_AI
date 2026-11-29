@@ -8,7 +8,7 @@ describe("chunking", () => {
     const chunks = chunkSchema(fs.readFileSync(new URL("../../schema.sql", import.meta.url), "utf8"));
     assert.deepEqual(
       chunks.map((c) => c.metadata.table),
-      ["users", "permissions", "users_permissions", "audit_login", "resource", "resource_booking"]
+      ["users", "permissions", "users_permissions", "audit_login", "resource", "resource_booking", "flights_booking"]
     );
     const all = chunks.map((c) => c.content).join("\n");
     assert.doesNotMatch(all, /password_hash|ip_address|user_agent/);

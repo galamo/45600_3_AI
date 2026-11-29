@@ -22,10 +22,10 @@ import type { ChatTurn, GuardVerdict } from "../types.js";
 const log = createLogger("Graph", "gray");
 
 const ChatState = Annotation.Root({
-  question: Annotation<string>(),
-  history: Annotation<ChatTurn[]>(),
-  verdict: Annotation<GuardVerdict | undefined>(),
-  answer: Annotation<string>(),
+  question: Annotation<string>(), 
+  history: Annotation<ChatTurn[]>(), // next
+  verdict: Annotation<GuardVerdict | undefined>(), // next phase 
+  answer: Annotation<string>(), // ?
 });
 type State = typeof ChatState.State;
 
@@ -33,7 +33,7 @@ const HISTORY_MESSAGE_CHARS = 1500;
 
 function guardInputNode(state: State): Partial<State> {
   log.step("guardInput · check injection / writes / secrets / length");
-  const question = normalizeInput(state.question);
+  const question = normalizeInput(state.question); 
   const verdict = checkInput(question, getEnv().MAX_QUESTION_CHARS);
   recordEvent({
     kind: "guard",
@@ -87,6 +87,7 @@ export function buildChatGraph() {
     .addNode("refuse", refuseNode)
     .addNode("supervisor", supervisorNode)
     .addNode("guardOutput", guardOutputNode)
+
     .addEdge(START, "guardInput")
     .addConditionalEdges("guardInput", (s: State) => (s.verdict?.allowed ? "supervisor" : "refuse"), ["supervisor", "refuse"])
     .addEdge("refuse", END)

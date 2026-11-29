@@ -20,7 +20,7 @@ function getAgent() {
     name: "sql_agent",
     model: getEnv().SQL_BASED_MODEL,
     systemPrompt: SQL_AGENT_PROMPT,
-    tools: [createListTablesTool("sql_agent"), createSearchSchemaTool("sql_agent"), createRunSqlTool()],
+    tools: [ createSearchSchemaTool("sql_agent"), createRunSqlTool()],
     maxModelCalls: 8,
     maxToolCalls: 7,
   });

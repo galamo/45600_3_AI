@@ -15,6 +15,9 @@ export interface TablePolicy {
   columns: Record<string, string>;
 }
 
+
+
+
 export const ACCESS_POLICY: Record<string, TablePolicy> = {
   users: {
     description: "SSO users",
@@ -58,6 +61,15 @@ export const ACCESS_POLICY: Record<string, TablePolicy> = {
       start_time: "timestamptz",
       end_time: "timestamptz",
       created_at: "timestamptz",
+    },
+  },
+  flights_booking: {
+    description: "Flight bookings",
+    columns: {
+      flight_id: "PK",
+      from: "origin airport / city",
+      to: "destination airport / city",
+      date: "flight date",
     },
   },
 };

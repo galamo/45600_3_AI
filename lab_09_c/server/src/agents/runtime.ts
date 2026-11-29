@@ -11,6 +11,7 @@ import {
   createAgent,
   modelCallLimitMiddleware,
   modelRetryMiddleware,
+  providerStrategy,
   toolCallLimitMiddleware,
   toolStrategy,
 } from "langchain";
@@ -45,16 +46,27 @@ export interface AgentSpec {
 }
 
 export function buildAgent(spec: AgentSpec) {
+  const hasTools = spec.tools.length > 0;
+  // Tool-less structured agents (e.g. reranker): providerStrategy uses native JSON schema —
+  // no synthetic tool call. toolStrategy + toolCallLimitMiddleware(afterModel) can dual-write
+  // the jumpTo channel and throw INVALID_CONCURRENT_GRAPH_UPDATE (langchainjs#10175 / #12127).
+  const responseFormat = spec.responseFormat
+    ? hasTools
+      ? toolStrategy(spec.responseFormat)
+      : providerStrategy(spec.responseFormat)
+    : undefined;
+
   return createAgent({
     name: spec.name,
     model: createChatModel(spec.model, spec.temperature ?? 0),
     tools: spec.tools,
     systemPrompt: spec.systemPrompt,
-    // toolStrategy works with any tool-calling model: the final answer is a schema-validated tool call.
-    ...(spec.responseFormat ? { responseFormat: toolStrategy(spec.responseFormat) } : {}),
+    ...(responseFormat ? { responseFormat } : {}),
     middleware: [
       modelCallLimitMiddleware({ runLimit: spec.maxModelCalls, exitBehavior: "end" }),
-      toolCallLimitMiddleware({ runLimit: spec.maxToolCalls, exitBehavior: "continue" }),
+      ...(hasTools && spec.maxToolCalls > 0
+        ? [toolCallLimitMiddleware({ runLimit: spec.maxToolCalls, exitBehavior: "continue" })]
+        : []),
       modelRetryMiddleware({ maxRetries: 2 }),
     ],
   });

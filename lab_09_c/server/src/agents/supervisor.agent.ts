@@ -26,7 +26,7 @@ function specialistTool(name: string, description: string, run: (task: string) =
     "supervisor",
     { name, description, schema: taskSchema, describeCall: ({ task }) => task },
     async ({ task }) => {
-      const answer = await run(task);
+      const answer = await run(task); //sql // doc // mermaid 
       return { output: answer || "The specialist returned no answer.", detail: `${answer.length} chars` };
     }
   );
@@ -48,7 +48,7 @@ function getAgent() {
       ),
       specialistTool(
         "ask_sql_agent",
-        "Ask the database specialist (read-only). Use for: counts, lists, filters, who has which permission, login audit, sports resources and bookings.",
+        "Ask the database specialist (read-only). Use for: counts, lists, filters, who has which permission, login audit, sport resources and bookings and flights bookings.",
         runSqlAgent
       ),
       specialistTool(
