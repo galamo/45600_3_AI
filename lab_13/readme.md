@@ -29,7 +29,9 @@ npm run dev        # Postgres + API (:3013) + UI (http://localhost:5186)
 
 | Script | What it does |
 | --- | --- |
-| `npm run db:seed` | Truncates and re-inserts the dummy data, and clears all chats. The container is kept. |
+| `npm run db:schema` | Runs `db/01-schema.sql`, one statement at a time. |
+| `npm run db:seed` | Runs `db/02-seed.sql`: truncates and re-inserts the dummy data, and clears all chats. |
+| `npm run db:sql` | Runs the schema, then the seed. |
 | `npm run db:reset` | Drops the volume and recreates the database from `db/*.sql`. |
 | `npm run typecheck` | Type-checks the server and the client. |
 

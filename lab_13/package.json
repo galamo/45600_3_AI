@@ -7,11 +7,15 @@
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
     "db:up": "docker compose up -d --wait",
-    "db:seed": "docker compose exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -f /docker-entrypoint-initdb.d/02-seed.sql'",
+    "db:schema": "node scripts/run-sql.mjs schema",
+    "db:seed": "node scripts/run-sql.mjs seed",
+    "db:sql": "node scripts/run-sql.mjs",
     "db:reset": "docker compose down -v && npm run db:up",
     "typecheck": "npm run typecheck --prefix server && npm run typecheck --prefix client"
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
   }
 }

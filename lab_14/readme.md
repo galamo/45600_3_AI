@@ -87,20 +87,20 @@ App: `http://localhost:3014`
 
 ## API
 
-| Method | Path | Returns |
-| --- | --- | --- |
-| POST | `/api/upload` (field `file`) | `{ filename, status, message, chunkCount }` — `200` ingested, `422` rejected, `413` too large |
-| POST | `/api/chat` `{ question }` | `{ answer, webSearchUsed, sources }` |
-| GET | `/api/files` | ingested files and chunk counts |
-| GET | `/api/config` | `{ maxUploadMb, allowedTypes }` |
+| Method | Path                         | Returns                                                                                       |
+| ------ | ---------------------------- | --------------------------------------------------------------------------------------------- |
+| POST   | `/api/upload` (field `file`) | `{ filename, status, message, chunkCount }` — `200` ingested, `422` rejected, `413` too large |
+| POST   | `/api/chat` `{ question }`   | `{ answer, webSearchUsed, sources }`                                                          |
+| GET    | `/api/files`                 | ingested files and chunk counts                                                               |
+| GET    | `/api/config`                | `{ maxUploadMb, allowedTypes }`                                                               |
 
 ## Example test flow
 
 1. **Start** — `docker compose up -d`, then `npm run dev` in `server`.
 2. **Upload a real PDF** — for example the OAuth draft. The UI should say ingested with a chunk count.
 3. **Reject bad files** — a file over 10 MB, a `.docx`, or a scanned PDF with almost no text. Each one should show a readable reason and stop the graph.
-4. **Ask from the document** — *What does the draft say about the authorization code grant?* Badge: **documents only**.
-5. **Ask something current** — *How does this draft differ from OAuth 2.1 today?* Badge: **used web search**.
+4. **Ask from the document** — _What does the draft say about the authorization code grant?_ Badge: **documents only**.
+5. **Ask something current** — _How does this draft differ from OAuth 2.1 today?_ Badge: **used web search**.
 
 ## Architecture flow
 
@@ -140,15 +140,15 @@ new StateGraph(State)
   .compile({ name: "ingest" });
 ```
 
-| Line | Meaning |
-| --- | --- |
-| `new StateGraph(State)` | Creates a graph whose nodes share the `State` schema. |
-| `.addNode(name, fn)` | Registers each step (`validate`, `extract`, `split`, `store`) as a node. |
-| `.addEdge(START, "validate")` | Entry point: every upload starts at `validate`. |
+| Line                                                                     | Meaning                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `new StateGraph(State)`                                                  | Creates a graph whose nodes share the `State` schema.                                                                                                        |
+| `.addNode(name, fn)`                                                     | Registers each step (`validate`, `extract`, `split`, `store`) as a node.                                                                                     |
+| `.addEdge(START, "validate")`                                            | Entry point: every upload starts at `validate`.                                                                                                              |
 | `.addConditionalEdges("validate", okOrEnd("extract"), ["extract", END])` | After `validate`, a router function runs. If `status === "rejected"` it returns `END`, otherwise `"extract"`. The third argument lists the possible targets. |
-| `.addConditionalEdges("extract", okOrEnd("split"), ["split", END])` | Same pattern: rejected (too short, garbled, unreadable) → `END`, otherwise → `split`. |
-| `.addEdge("split", "store")` / `.addEdge("store", END)` | Unconditional: once text is extracted, always split, store, then finish. These nodes do not reject. |
-| `.compile({ name: "ingest" })` | Validates the graph and returns a runnable. `ingestFile()` calls `ingestGraph.invoke(...)`. |
+| `.addConditionalEdges("extract", okOrEnd("split"), ["split", END])`      | Same pattern: rejected (too short, garbled, unreadable) → `END`, otherwise → `split`.                                                                        |
+| `.addEdge("split", "store")` / `.addEdge("store", END)`                  | Unconditional: once text is extracted, always split, store, then finish. These nodes do not reject.                                                          |
+| `.compile({ name: "ingest" })`                                           | Validates the graph and returns a runnable. `ingestFile()` calls `ingestGraph.invoke(...)`.                                                                  |
 
 The router helper is `okOrEnd = (next) => (s) => s.status === "rejected" ? END : next`. A node never throws to stop the flow; it sets `status: "rejected"` and a `message`, and the router sends the run to `END`. The API turns that into HTTP `422`.
 
@@ -182,12 +182,12 @@ flowchart LR
 
 ### Ingest vs chat
 
-| | Ingest | Chat |
-| --- | --- | --- |
-| Shape | Branching (early exit on reject) | Linear, no branching |
-| LLM calls | None (embeddings only) | Reranker + answer agent |
-| Writes to pgvector | Yes | No (read only) |
-| Output | `status`, `message`, `chunkCount` | `answer`, `webSearchUsed`, `sources` |
+|                    | Ingest                            | Chat                                 |
+| ------------------ | --------------------------------- | ------------------------------------ |
+| Shape              | Branching (early exit on reject)  | Linear, no branching                 |
+| LLM calls          | None (embeddings only)            | Reranker + answer agent              |
+| Writes to pgvector | Yes                               | No (read only)                       |
+| Output             | `status`, `message`, `chunkCount` | `answer`, `webSearchUsed`, `sources` |
 
 ## Notes
 

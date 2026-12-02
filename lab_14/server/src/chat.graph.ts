@@ -38,7 +38,9 @@ async function retrieve(s: S): Promise<Partial<S>> {
   const hits = await vs.similaritySearchWithScore(s.question, config.RETRIEVE_K);
   // PGVectorStore with cosine returns a distance (0 = identical); expose similarity instead.
   const candidates = hits.map(([doc, distance]) => ({
-    source: String(doc.metadata.source ?? "unknown"),
+    source: doc.metadata.page
+      ? `${String(doc.metadata.source ?? "unknown")} p.${doc.metadata.page}`
+      : String(doc.metadata.source ?? "unknown"),
     content: doc.pageContent,
     vectorScore: Number((1 - distance).toFixed(4)),
     rerankScore: null,
@@ -86,7 +88,7 @@ async function rerank(s: S): Promise<Partial<S>> {
 const SYSTEM_PROMPT = `You answer questions about documents the user uploaded.
 
 Rules:
-1. Answer from the <document_context> first. Cite document facts as [source: <filename>].
+1. Answer from the <document_context> first. Cite document facts as [source: <filename>] and include the page when the chunk source has one, for example [source: report.pdf p.2].
 2. Use the tavily_search tool ONLY when the question needs information that is outside the documents
    or current (for example comparing the document to how things are today, newer versions, real-world adoption).
    Do not search the web for questions the documents already answer.

@@ -60,6 +60,57 @@ function validate(s: S): Partial<S> {
   return {};
 }
 
+/**
+ * Form feed between PDF pages. The split step cuts on this marker.
+ * `RecursiveCharacterTextSplitter` cannot do that cut itself: pieces shorter
+ * than chunkSize are merged back together, so neighboring pages would rejoin.
+ */
+const PAGE_BREAK = "\f";
+
+/** Collapses trailing spaces and extra blank lines. Form feeds inside a page become newlines so they cannot look like a page break. */
+function cleanText(text: string): string {
+  return text
+    .replace(/\f/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** pdf-parse's default page joiner: "\n-- 3 of 12 --". */
+const PAGE_SEPARATOR = /\n?-- \d+ of \d+ --\n?/;
+
+/**
+ * Returns the raw text of every PDF page, in order, using the first strategy that works:
+ *  1. Per-page text from the parser (one entry per page).
+ *  2. Cut the joined text on the "-- N of M --" page separator.
+ *  3. Threshold fallback: cut the joined text every (total lines / page count) lines.
+ */
+function pdfPages(parsed: { pages: { num: number; text: string }[]; text: string; total: number }): string[] {
+  const total = parsed.total;
+
+  // 1. Per-page text.
+  if (parsed.pages.length > 0 && parsed.pages.length === total) {
+    return [...parsed.pages].sort((a, b) => a.num - b.num).map((page) => page.text);
+  }
+
+  // 2. Separator.
+  const bySeparator = parsed.text.split(PAGE_SEPARATOR);
+  if (bySeparator[0]?.trim() === "") bySeparator.shift();
+  if (bySeparator.length > 1 && (total <= 0 || bySeparator.length === total)) {
+    return bySeparator;
+  }
+
+  // 3. Average lines per page.
+  const lines = parsed.text.replace(new RegExp(PAGE_SEPARATOR, "g"), "\n").split("\n");
+  const pageCount = Math.max(1, total);
+  const linesPerPage = Math.max(1, Math.ceil(lines.length / pageCount));
+  const pages: string[] = [];
+  for (let i = 0; i < lines.length; i += linesPerPage) {
+    pages.push(lines.slice(i, i + linesPerPage).join("\n"));
+  }
+  return pages;
+}
+
 /** Share of characters that are neither printable nor normal whitespace. */
 function garbledRatio(text: string): number {
   if (!text) return 1;
@@ -71,43 +122,59 @@ function garbledRatio(text: string): number {
   return bad / text.length;
 }
 
-/** Node 2: pulls plain text from the PDF/text file, cleans whitespace, and rejects too-short or garbled text. */
+/** Node 2: pulls plain text from the PDF/text file, cleans whitespace, and rejects too-short or garbled text. PDF pages stay separated by a form feed. */
 async function extract(s: S): Promise<Partial<S>> {
   let text: string;
   try {
     if (extOf(s.filename) === "pdf") {
       const parser = new PDFParse({ data: new Uint8Array(s.buffer) });
       try {
-        text = (await parser.getText()).text;
+        const parsed = await parser.getText();
+        text = pdfPages(parsed).map(cleanText).join(PAGE_BREAK);
       } finally {
         await parser.destroy();
       }
     } else {
-      text = s.buffer.toString("utf-8");
+      text = cleanText(s.buffer.toString("utf-8"));
     }
   } catch (err) {
     return reject(`The file could not be read (${err instanceof Error ? err.message : String(err)}).`);
   }
 
-  const clean = text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (clean.length < config.MIN_TEXT_CHARS) {
+  const plain = text.replaceAll(PAGE_BREAK, "");
+  if (plain.length < config.MIN_TEXT_CHARS) {
     return reject(
-      `Only ${clean.length} characters of text were found (the minimum is ${config.MIN_TEXT_CHARS}).` +
+      `Only ${plain.length} characters of text were found (the minimum is ${config.MIN_TEXT_CHARS}).` +
         (extOf(s.filename) === "pdf" ? " Is it a scanned or image-only PDF?" : "")
     );
   }
-  const ratio = garbledRatio(clean);
+  const ratio = garbledRatio(plain);
   if (ratio > config.MAX_GARBLED_RATIO) {
     return reject(
       `The text looks garbled (${(ratio * 100).toFixed(0)}% unreadable characters). Try a different export of the document.`
     );
   }
-  return { text: clean };
+  return { text };
 }
 
-/** Node 3: splits the text into overlapping chunks (tagged with the source filename) for embedding. */
+/** Cuts on the form-feed page marker and keeps the original page number, including when a blank page was skipped. */
+function splitIntoPages(text: string): { page: number; text: string }[] {
+  return text
+    .split(PAGE_BREAK)
+    .map((body, index) => ({ page: index + 1, text: body.trim() }))
+    .filter((slot) => slot.text.length > 0);
+}
+
+/** Node 3: for a PDF, exactly one chunk per page. Other files are chunked by size with overlap. */
 async function split(s: S): Promise<Partial<S>> {
+  if (extOf(s.filename) === "pdf") {
+    const chunks = splitIntoPages(s.text).map(
+      (page) => new Document({ pageContent: page.text, metadata: { source: s.filename, page: page.page } })
+    );
+    return { chunks };
+  }
   const splitter = new RecursiveCharacterTextSplitter({
+    separators: ["\n\n", "\n", " ", ""],
     chunkSize: config.CHUNK_SIZE,
     chunkOverlap: config.CHUNK_OVERLAP,
   });
@@ -119,10 +186,11 @@ async function split(s: S): Promise<Partial<S>> {
 async function store(s: S): Promise<Partial<S>> {
   const vs = await vectorStore();
   await vs.addDocuments(s.chunks);
+  const unit = extOf(s.filename) === "pdf" ? "pages" : "chunks";
   return {
     status: "ingested",
     chunkCount: s.chunks.length,
-    message: `Ingested ${s.chunks.length} chunks from ${s.text.length.toLocaleString()} characters.`,
+    message: `Ingested ${s.chunks.length} ${unit} from ${s.text.replaceAll(PAGE_BREAK, "").length.toLocaleString()} characters.`,
   };
 }
 
@@ -134,7 +202,7 @@ export const ingestGraph = new StateGraph(State)
   .addNode("extract", extract)
   .addNode("split", split)
   .addNode("store", store)
-  .addEdge(START, "validate")
+  .addEdge(START, "validate") 
   .addConditionalEdges("validate", okOrEnd("extract"), ["extract", END])
   .addConditionalEdges("extract", okOrEnd("split"), ["split", END])
   .addEdge("split", "store")
