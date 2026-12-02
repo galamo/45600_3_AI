@@ -32,6 +32,7 @@ const State = new StateSchema({
 });
 type S = typeof State.State;
 
+/** Node 1: finds the top-K most similar chunks in pgvector and converts cosine distance to a similarity score. */
 async function retrieve(s: S): Promise<Partial<S>> {
   const vs = await vectorStore();
   const hits = await vs.similaritySearchWithScore(s.question, config.RETRIEVE_K);
@@ -56,6 +57,7 @@ const RerankSchema = z.object({
     .describe("One entry per chunk"),
 });
 
+/** Node 2: has the reranker LLM score each chunk 0..1, then keeps the best ones above the minimum score (or skips if disabled). */
 async function rerank(s: S): Promise<Partial<S>> {
   if (!config.RERANK_ENABLED || s.candidates.length === 0) {
     return { context: s.candidates.slice(0, config.RERANK_TOP_N) };
@@ -99,11 +101,13 @@ const agent = createAgent({
   middleware: [modelCallLimitMiddleware({ runLimit: config.AGENT_MAX_MODEL_CALLS, exitBehavior: "end" })],
 });
 
+/** Extracts the plain text from a message, whether its content is a string or a list of blocks. */
 function textOf(m: BaseMessage): string {
   if (typeof m.content === "string") return m.content;
   return m.content.map((b) => (typeof b === "string" ? b : b.type === "text" ? String(b.text ?? "") : "")).join("");
 }
 
+/** Node 3: sends the question plus document context to the agent, and returns its final answer and whether web search was used. */
 async function generate(s: S): Promise<Partial<S>> {
   const contextBlock = s.context.length
     ? s.context.map((c) => `<chunk source="${c.source}">\n${c.content}\n</chunk>`).join("\n\n")
@@ -139,6 +143,7 @@ export interface ChatResult {
   sources: { source: string; vectorScore: number; rerankScore: number | null; snippet: string }[];
 }
 
+/** Runs the chat graph for a question and returns the answer with its sources (scores and snippets). */
 export async function chat(question: string): Promise<ChatResult> {
   const out = await chatGraph.invoke({ question });
   return {

@@ -8,6 +8,7 @@ import { OpenAIEmbeddings } from "@langchain/openai";
 import { PGVectorStore } from "@langchain/community/vectorstores/pgvector";
 import { config } from "./config.js";
 
+/** Creates a deterministic (temperature 0) OpenRouter chat model for the given model name. */
 export function chatModel(model: string): ChatOpenRouter {
   return new ChatOpenRouter({ model, apiKey: config.OPENROUTER_API_KEY, temperature: 0 });
 }

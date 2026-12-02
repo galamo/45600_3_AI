@@ -32,9 +32,12 @@ const MIME_BY_EXT: Record<string, string[]> = {
   md: ["text/markdown", "text/x-markdown", "text/plain"],
 };
 
+/** Returns the lowercase file extension (without the dot). */
 const extOf = (name: string) => name.toLowerCase().split(".").pop() ?? "";
+/** Builds a state update that marks the file as rejected with a reason. */
 const reject = (message: string): Partial<S> => ({ status: "rejected", message });
 
+/** Node 1: checks the file is non-empty, within the size limit, an allowed type, and that its MIME/PDF header match. */
 function validate(s: S): Partial<S> {
   const maxBytes = config.MAX_UPLOAD_MB * 1024 * 1024;
   const ext = extOf(s.filename);
@@ -68,6 +71,7 @@ function garbledRatio(text: string): number {
   return bad / text.length;
 }
 
+/** Node 2: pulls plain text from the PDF/text file, cleans whitespace, and rejects too-short or garbled text. */
 async function extract(s: S): Promise<Partial<S>> {
   let text: string;
   try {
@@ -101,6 +105,7 @@ async function extract(s: S): Promise<Partial<S>> {
   return { text: clean };
 }
 
+/** Node 3: splits the text into overlapping chunks (tagged with the source filename) for embedding. */
 async function split(s: S): Promise<Partial<S>> {
   const splitter = new RecursiveCharacterTextSplitter({
     chunkSize: config.CHUNK_SIZE,
@@ -110,6 +115,7 @@ async function split(s: S): Promise<Partial<S>> {
   return { chunks };
 }
 
+/** Node 4: embeds the chunks and saves them to the pgvector store, then reports success. */
 async function store(s: S): Promise<Partial<S>> {
   const vs = await vectorStore();
   await vs.addDocuments(s.chunks);
@@ -120,6 +126,7 @@ async function store(s: S): Promise<Partial<S>> {
   };
 }
 
+/** Routing helper: goes to the next node, or straight to END if the file was rejected. */
 const okOrEnd = (next: string) => (s: S) => (s.status === "rejected" ? END : next);
 
 export const ingestGraph = new StateGraph(State)
@@ -141,6 +148,7 @@ export interface IngestResult {
   chunkCount: number;
 }
 
+/** Runs the ingest graph on an uploaded file and returns a simple result (status, message, chunk count). */
 export async function ingestFile(filename: string, mimeType: string, buffer: Buffer): Promise<IngestResult> {
   const out = await ingestGraph.invoke({ filename, mimeType, buffer });
   return {
