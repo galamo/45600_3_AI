@@ -162,3 +162,13 @@ flowchart LR
 - Embeddings use OpenRouter’s OpenAI-compatible `/embeddings` endpoint via `OpenAIEmbeddings` and a provider abstraction (`EmbeddingService`).
 - The IVFFlat index is created at migration time; if it fails on an empty database, insert one image first, then create the index manually.
 - API keys stay on the server only; the React app talks to `/api` through the Vite dev proxy.
+
+
+
+
+# Ex
+1. Add classifier/router agent to the flow, regular image and reciept image
+2. if its recognized as reciepet - classify it {category, sum, date , title}
+3. save it in the structured DB 
+4. create in the client a report to show the information - Charts
+
