@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: lab14-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rag_lab14
+    ports:
+      - "5434:5432" # 5434 so it can run next to lab_12 (5432) and lab_13 (5433)
+    volumes:
+      - lab14_pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_lab14"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  lab14_pgvector_data:

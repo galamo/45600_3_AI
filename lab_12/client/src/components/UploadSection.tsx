@@ -86,7 +86,7 @@ export function UploadSection() {
 
       <form onSubmit={handleUpload}>
         <label
-          className={`dropzone ${dragging ? "dragging" : ""}`}
+          className={`dropzone ${dragging ? "dragging" : ""} ${file ? "has-file" : ""}`}
           onDragOver={(event) => {
             event.preventDefault();
             setDragging(true);
@@ -101,8 +101,30 @@ export function UploadSection() {
             onChange={handleFileChange}
             disabled={loading}
           />
-          <span className="dropzone-label">
-            Drag and drop an image here, or click to choose a file
+          <span className="dropzone-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none">
+              <path
+                d="M12 16V5m0 0 4 4M12 5 8 9"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M5 15.5V17a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <span className="dropzone-title">
+            {file ? file.name : "Drag and drop an image here"}
+          </span>
+          <span className="dropzone-hint">
+            {file
+              ? "Click or drop another file to replace it"
+              : "or click to choose a PNG, JPG, or WebP"}
           </span>
         </label>
 

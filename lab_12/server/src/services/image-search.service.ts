@@ -9,17 +9,18 @@ export class ImageSearchService {
   async search(query: string): Promise<SearchImageResponse> {
     const trimmed = query.trim();
     const embedding = await getEmbeddingService().embedText(trimmed);
+   
     const candidates = await getPgVectorService().searchByEmbedding(
       embedding,
       VECTOR_CANDIDATE_LIMIT
     );
    // dog => [1,2,3,4] => DB []
     if (candidates.length === 0) {
-      return { query: trimmed, results: [] };
+      return { query: trimmed, results: [] }; // fallback go to regular sql query on keywords or before
     } // flower // trash // missle 
 
     const reranked = await getRerankerAgentService().rerank({
-      query: trimmed,
+      query: trimmed, //plain text => cars 
       candidates: candidates.map((candidate) => ({
         id: candidate.id,
         title: candidate.title,

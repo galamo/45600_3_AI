@@ -37,6 +37,7 @@ export async function uploadImage(
     );
     console.log("index", index);
     const embedding = await getEmbeddingService().embedText(index.indexedText);
+   // obejcts, colors, size, quality 
 
     const row = await getPgVectorService().insertImageDocument({
       id: saved.id,

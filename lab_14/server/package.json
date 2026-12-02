@@ -1,0 +1,38 @@
+{
+  "name": "lab-14-rag-graph-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lab 14 — PDF RAG: ingest LangGraph (validate/extract/split/store) + chat LangGraph (retrieve/rerank/answer with Tavily web search).",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@langchain/community": "^1.1.29",
+    "@langchain/core": "^1.5.1",
+    "@langchain/langgraph": "^1.7.6",
+    "@langchain/openai": "^1.8.6",
+    "@langchain/openrouter": "^0.4.27",
+    "@langchain/tavily": "^1.2.1",
+    "@langchain/textsplitters": "^1.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "langchain": "^1.6.9",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}
