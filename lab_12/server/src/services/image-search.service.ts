@@ -3,7 +3,8 @@ import { getEmbeddingService } from "./openrouter-embedding.service.js";
 import { getPgVectorService } from "./pgvector.service.js";
 import { getRerankerAgentService } from "./reranker-agent.service.js";
 
-const VECTOR_CANDIDATE_LIMIT = 20; 
+const VECTOR_CANDIDATE_LIMIT = 20;
+const MIN_VECTOR_SIMILARITY = 0.2;
 
 export class ImageSearchService {
   async search(query: string): Promise<SearchImageResponse> {
@@ -12,7 +13,8 @@ export class ImageSearchService {
    
     const candidates = await getPgVectorService().searchByEmbedding(
       embedding,
-      VECTOR_CANDIDATE_LIMIT
+      VECTOR_CANDIDATE_LIMIT,
+      MIN_VECTOR_SIMILARITY
     );
    // dog => [1,2,3,4] => DB []
     if (candidates.length === 0) {

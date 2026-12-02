@@ -87,7 +87,8 @@ export class PgVectorService {
 
   async searchByEmbedding(
     embedding: number[],
-    limit = 20
+    limit = 20,
+    minSimilarity = 0.2
   ): Promise<VectorSearchCandidate[]> {
     const pool = getPool();
     const vectorLiteral = toVectorLiteral(embedding);
@@ -109,10 +110,11 @@ export class PgVectorService {
         1 - (embedding <=> $1::vector) AS similarity
       FROM image_documents
       WHERE embedding IS NOT NULL
+        AND 1 - (embedding <=> $1::vector) >= $3
       ORDER BY embedding <=> $1::vector
       LIMIT $2
       `,
-      [vectorLiteral, limit]
+      [vectorLiteral, limit, minSimilarity]
     );
 
     return result.rows.map((row) => ({
