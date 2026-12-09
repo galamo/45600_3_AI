@@ -1,0 +1,25 @@
+name: n8n_mysql
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: n8n_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: cars
+      MYSQL_USER: n8n
+      MYSQL_PASSWORD: n8n
+    ports:
+      - "3306:3306"
+    volumes:
+      - n8n_mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  n8n_mysql_data:
