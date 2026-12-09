@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0e0d0b" />
+  <title>Cars database chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="#f0a202" />
+          <path d="M8 11.5h16M8 16h10.5M8 20.5h13" stroke="#241804" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <div>
+          <p class="brand-name">MySQL chat</p>
+          <p class="brand-sub">n8n · cars inventory</p>
+        </div>
+      </div>
+
+      <p class="status" id="status">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Checking n8n…</span>
+      </p>
+
+      <div class="url-block">
+        <div class="label-row">
+          <label for="webhook">Webhook URL</label>
+          <button type="button" id="reset-url" class="text-btn">Reset</button>
+        </div>
+        <textarea id="webhook" rows="2" spellcheck="false" autocomplete="off" aria-describedby="url-help"></textarea>
+        <p class="url-help" id="url-help">GET request. The question is added as <code>message</code>.</p>
+      </div>
+
+      <p class="blurb">
+        Questions are sent to the workflow webhook. The SQL agent reads the cars table and the reply comes back in the <code>output</code> field.
+      </p>
+
+      <p class="block-label" id="prompts-label">Try a question</p>
+      <div class="prompt-list" id="prompt-list" role="group" aria-labelledby="prompts-label">
+        <button type="button" class="prompt" data-prompt="How many cars are in the database?">How many cars are in the database?</button>
+        <button type="button" class="prompt" data-prompt="Which car is the most expensive?">Which car is the most expensive?</button>
+        <button type="button" class="prompt" data-prompt="List the electric cars and their prices.">List the electric cars and their prices.</button>
+        <button type="button" class="prompt" data-prompt="What is the average price for each vehicle type?">What is the average price for each vehicle type?</button>
+        <button type="button" class="prompt" data-prompt="Show red cars under $40,000.">Show red cars under $40,000.</button>
+        <button type="button" class="prompt" data-prompt="Which SUV has the lowest mileage?">Which SUV has the lowest mileage?</button>
+      </div>
+
+      <details class="schema-block">
+        <summary>Columns you can ask about</summary>
+        <dl class="schema">
+          <dt>brand</dt><dd>Toyota, BMW, Tesla…</dd>
+          <dt>model</dt><dd>Camry, X5, Model 3…</dd>
+          <dt>year</dt><dd>model year</dd>
+          <dt>type</dt><dd>sedan, suv, truck…</dd>
+          <dt>color</dt><dd>red, black, white…</dd>
+          <dt>price</dt><dd>dollars</dd>
+          <dt>mileage</dt><dd>miles</dd>
+          <dt>fuel</dt><dd>petrol, diesel, hybrid, electric</dd>
+          <dt>transmission</dt><dd>automatic or manual</dd>
+        </dl>
+      </details>
+
+    </aside>
+
+    <section class="desk">
+      <header class="desk-bar">
+        <div class="desk-inner bar-row">
+          <div>
+            <p class="kicker">n8n webhook</p>
+            <h1>Cars database</h1>
+          </div>
+          <button type="button" id="clear" class="header-btn">New chat</button>
+        </div>
+      </header>
+
+      <div id="thread" class="thread" role="log" aria-label="Conversation" aria-busy="false"></div>
+
+      <form id="composer" class="composer" aria-label="Ask the database">
+        <div class="desk-inner">
+          <noscript>
+            <p class="noscript">JavaScript is required to send questions to the n8n webhook.</p>
+          </noscript>
+          <div class="composer-row">
+            <label class="sr-only" for="question">Question</label>
+            <textarea
+              id="question"
+              rows="1"
+              maxlength="4000"
+              placeholder="Ask about the cars…"
+              aria-describedby="hint composer-foot"
+              autocomplete="off"
+            ></textarea>
+            <button type="submit" id="send" class="send" disabled>Ask</button>
+            <button type="button" id="stop" class="stop" hidden>Stop</button>
+          </div>
+          <p id="hint" class="hint" aria-live="polite"></p>
+          <div class="composer-foot" id="composer-foot">
+            <label class="check">
+              <input type="checkbox" id="include-history" checked />
+              <span>Include recent turns so follow-ups make sense</span>
+            </label>
+            <span id="count" class="count" hidden></span>
+            <span class="keys">Enter to send · Shift+Enter for a new line</span>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
