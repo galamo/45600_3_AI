@@ -5,4 +5,5 @@
 ./lab_16_claude/.mcp.json
 
 *.mcp.json
-*private
+*private.pem
+*public.pem
