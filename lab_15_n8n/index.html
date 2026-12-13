@@ -10,6 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script src="auth.js"></script>
+  <script>
+    if (!Auth.hasValidToken()) Auth.goToLogin(Auth.getToken() ? "expired" : "");
+  </script>
 </head>
 <body>
   <div class="shell">
@@ -77,7 +81,11 @@
             <p class="kicker">n8n webhook</p>
             <h1>Cars database</h1>
           </div>
-          <button type="button" id="clear" class="header-btn">New chat</button>
+          <div class="bar-actions">
+            <span id="user-name" class="user-name"></span>
+            <button type="button" id="clear" class="header-btn">New chat</button>
+            <button type="button" id="sign-out" class="header-btn">Sign out</button>
+          </div>
         </div>
       </header>
 

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice chat flow</title>
+<meta name="claude:search" content="An interactive explainer of a voice chatbot pipeline: recording speech in the browser, speech-to-text, a LangGraph chat model streaming tokens, and text-to-speech streamed back as MP3. Step through one turn on a three-lane diagram (browser, server, OpenRouter) and see the exact wire frames at each hop. Also covers which hops stream, which are buffered, and the audio and file formats you can download.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--band:#0f2f50;--band2:#0c2a49;--ink:#fff;--muted:#a9c3db;--sky:#8fd3ff;--pink:#ff5c8a;--line:#22476d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;overflow-wrap:anywhere}
+html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:48px 0 20px}
+h1{font-weight:300;font-size:clamp(34px,5.2vw,52px);line-height:1.05;margin:0 0 14px;letter-spacing:-.01em}
+h1 b{font-weight:700}
+.lede{max-width:68ch;color:var(--muted);font-size:17px;margin:0}
+h2{font-weight:300;font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 4px}
+section{padding:44px 0;border-top:1px solid var(--line)}
+p{max-width:70ch}
+.muted{color:var(--muted)}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:40px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}
+svg.flow{width:100%;height:auto;display:block;background:var(--band2);border-radius:14px}
+svg.flow text{font-family:"Hanken Grotesk",sans-serif;fill:#fff}
+svg.flow .lbl{font-size:12px;fill:var(--muted)}
+svg.flow .lane{font-size:12px;font-weight:700;fill:var(--sky);letter-spacing:.02em}
+svg.flow .box rect{fill:#0a2540;stroke:var(--sky);stroke-width:1.2}
+svg.flow .box .t{font-size:14px;font-weight:600}
+svg.flow .box .s{font-size:11px;fill:var(--muted);font-family:"JetBrains Mono",monospace}
+svg.flow .arr{stroke:var(--sky);stroke-width:1.6;fill:none;opacity:.35;transition:opacity .25s,stroke .25s}
+svg.flow .arr.on{stroke:var(--pink);opacity:1;stroke-width:2.6}
+svg.flow .box.on rect{stroke:var(--pink);stroke-width:2.4;fill:#2a1b3d}
+svg.flow .lbl.on{fill:var(--pink);font-weight:600}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+.panel{background:var(--band);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+button{font:600 14px "Hanken Grotesk",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--sky);color:#0a2540}
+button.go{background:var(--pink);border-color:var(--pink);color:#fff}
+button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.stepno{font-size:13px;color:var(--sky);font-weight:600}
+.steptitle{font-size:22px;font-weight:600;line-height:1.2;margin:2px 0 6px}
+.stepbody{color:#dbe8f4;font-size:15.5px;margin:0}
+pre.wire{margin:0;background:#061a2f;border:1px solid var(--line);border-radius:10px;padding:12px;font:12.5px/1.55 "JetBrains Mono",monospace;color:#cfe9ff;white-space:pre-wrap;overflow-wrap:anywhere;min-height:120px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:6px}
+.tag.s{background:var(--pink);color:#fff}.tag.b{background:#33597f;color:#fff}
+/* hops */
+.hops{display:grid;gap:10px;margin-top:20px}
+.hop{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,2fr);gap:16px;background:var(--band);border-radius:12px;padding:14px 16px;align-items:start}
+.hop .k{font-weight:600}
+.hop .f{font:13px/1.5 "JetBrains Mono",monospace;color:#cfe9ff;overflow-wrap:anywhere}
+.hop .w{color:#dbe8f4;font-size:15px}
+@media(max-width:760px){.hop{grid-template-columns:minmax(0,1fr);gap:6px}}
+/* timeline bars */
+.tl{display:grid;gap:8px;margin-top:22px}
+.tr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+.track{position:relative;height:26px;background:#061a2f;border-radius:6px}
+.bar{position:absolute;top:0;bottom:0;border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.bar.b{background:#33597f}.bar.s{background:var(--pink)}
+@media(max-width:600px){.tr{grid-template-columns:minmax(0,1fr)}}
+/* formats */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:18px}
+.card{background:var(--band);border-radius:12px;padding:16px}
+.card .ext{font:600 22px "JetBrains Mono",monospace;color:var(--sky)}
+.card.alt .ext{color:var(--pink)}
+.card p{margin:6px 0 0;color:#dbe8f4;font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+pre.code{background:#061a2f;border:1px solid var(--line);border-radius:10px;padding:14px;font:12.5px/1.6 "JetBrains Mono",monospace;color:#cfe9ff;margin:12px 0 0}
+footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>One voice turn, <b>hop by hop</b></h1>
+  <p class="lede">Lab 17: you record a question, it becomes text, a LangGraph agent answers token by token, and the answer is spoken back as an MP3 that starts playing while it is still being generated. All three models are OpenRouter models. Step through a turn below to see what goes over the wire at each hop.</p>
+</header>
+
+<div class="stage">
+  <figure>
+    <svg class="flow" viewBox="0 0 1000 470" role="img" aria-label="Three lanes, browser, server running LangGraph, and OpenRouter. Audio goes down from the browser to speech-to-text, text tokens come back up as server-sent events, and MP3 bytes stream from the speech endpoint through the server to the audio element.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+      </defs>
+      <rect x="0" y="0" width="1000" height="150" fill="#0f2f50"/>
+      <rect x="0" y="160" width="1000" height="150" fill="#0c2a49"/>
+      <rect x="0" y="320" width="1000" height="150" fill="#0f2f50"/>
+      <text class="lane" x="16" y="22">BROWSER · index.html + app.ts</text>
+      <text class="lane" x="16" y="182">SERVER · Express + LangGraph</text>
+      <text class="lane" x="16" y="342">OPENROUTER · api/v1</text>
+
+      <!-- boxes -->
+      <g class="box" id="b-mic"><rect x="40" y="46" width="190" height="56" rx="10"/><text class="t" x="135" y="70" text-anchor="middle">Mic · MediaRecorder</text><text class="s" x="135" y="89" text-anchor="middle">webm/opus · mp4</text></g>
+      <g class="box" id="b-ui"><rect x="360" y="46" width="200" height="56" rx="10"/><text class="t" x="460" y="70" text-anchor="middle">Chat UI</text><text class="s" x="460" y="89" text-anchor="middle">SSE reader</text></g>
+      <g class="box" id="b-audio"><rect x="750" y="46" width="200" height="56" rx="10"/><text class="t" x="850" y="70" text-anchor="middle">&lt;audio&gt;</text><text class="s" x="850" y="89" text-anchor="middle">progressive MP3</text></g>
+
+      <g class="box" id="b-in"><rect x="40" y="206" width="190" height="56" rx="10"/><text class="t" x="135" y="230" text-anchor="middle">transcribe | user_text</text><text class="s" x="135" y="249" text-anchor="middle">graph node</text></g>
+      <g class="box" id="b-resp"><rect x="320" y="206" width="170" height="56" rx="10"/><text class="t" x="405" y="230" text-anchor="middle">respond</text><text class="s" x="405" y="249" text-anchor="middle">ChatOpenRouter</text></g>
+      <g class="box" id="b-speak"><rect x="540" y="206" width="150" height="56" rx="10"/><text class="t" x="615" y="230" text-anchor="middle">speak</text><text class="s" x="615" y="249" text-anchor="middle">queue → url</text></g>
+      <g class="box" id="b-tts"><rect x="750" y="206" width="200" height="56" rx="10"/><text class="t" x="850" y="230" text-anchor="middle">GET /api/tts/:id</text><text class="s" x="850" y="249" text-anchor="middle">pipe + cache</text></g>
+
+      <g class="box" id="b-stt"><rect x="40" y="366" width="190" height="56" rx="10"/><text class="t" x="135" y="390" text-anchor="middle">/audio/transcriptions</text><text class="s" x="135" y="409" text-anchor="middle">gpt-4o-mini-transcribe</text></g>
+      <g class="box" id="b-chat"><rect x="320" y="366" width="170" height="56" rx="10"/><text class="t" x="405" y="390" text-anchor="middle">/chat/completions</text><text class="s" x="405" y="409" text-anchor="middle">gpt-4o-mini</text></g>
+      <g class="box" id="b-speech"><rect x="750" y="366" width="200" height="56" rx="10"/><text class="t" x="850" y="390" text-anchor="middle">/audio/speech</text><text class="s" x="850" y="409" text-anchor="middle">eleven-flash-v2.5</text></g>
+
+      <!-- browser ⇄ server -->
+      <line class="arr" id="a1" x1="110" y1="102" x2="110" y2="204" marker-end="url(#ah)"/>
+      <text class="lbl" id="l1" x="102" y="150" text-anchor="end">POST</text>
+      <text class="lbl" id="l1b" x="102" y="165" text-anchor="end">/api/chat</text>
+      <line class="arr" id="a4" x1="200" y1="206" x2="380" y2="104" marker-end="url(#ah)"/>
+      <text class="lbl" id="l4" x="296" y="146">transcript</text>
+      <line class="arr" id="a7" x1="420" y1="206" x2="440" y2="104" marker-end="url(#ah)"/>
+      <text class="lbl" id="l7" x="438" y="160">tokens</text>
+      <line class="arr" id="a9" x1="610" y1="206" x2="535" y2="104" marker-end="url(#ah)"/>
+      <text class="lbl" id="l9" x="582" y="146">audio url</text>
+      <line class="arr" id="a10" x1="825" y1="102" x2="825" y2="204" marker-end="url(#ah)"/>
+      <text class="lbl" id="l10" x="817" y="158" text-anchor="end">GET</text>
+      <line class="arr" id="a13" x1="875" y1="206" x2="875" y2="104" marker-end="url(#ah)"/>
+      <text class="lbl" id="l13" x="883" y="158">MP3 chunks</text>
+
+      <!-- server internal -->
+      <line class="arr" id="a5" x1="230" y1="234" x2="318" y2="234" marker-end="url(#ah)"/>
+      <line class="arr" id="a8" x1="490" y1="234" x2="538" y2="234" marker-end="url(#ah)"/>
+
+      <!-- server ⇄ openrouter -->
+      <line class="arr" id="a2" x1="110" y1="262" x2="110" y2="364" marker-end="url(#ah)"/>
+      <text class="lbl" id="l2" x="102" y="318" text-anchor="end">base64</text>
+      <line class="arr" id="a3" x1="160" y1="366" x2="160" y2="264" marker-end="url(#ah)"/>
+      <text class="lbl" id="l3" x="168" y="318">{ text }</text>
+      <line class="arr" id="a6" x1="385" y1="262" x2="385" y2="364" marker-end="url(#ah)"/>
+      <text class="lbl" id="l6" x="377" y="318" text-anchor="end">messages</text>
+      <line class="arr" id="a6b" x1="425" y1="366" x2="425" y2="264" marker-end="url(#ah)"/>
+      <text class="lbl" id="l6b" x="433" y="318">token SSE</text>
+      <line class="arr" id="a11" x1="825" y1="262" x2="825" y2="364" marker-end="url(#ah)"/>
+      <text class="lbl" id="l11" x="817" y="318" text-anchor="end">text + voice</text>
+      <line class="arr" id="a12" x1="875" y1="366" x2="875" y2="264" marker-end="url(#ah)"/>
+      <text class="lbl" id="l12" x="883" y="318">mp3 bytes</text>
+    </svg>
+    <figcaption>Pink is the hop in the current step. The answer reaches the browser over two connections: an SSE stream for text, then a plain GET for audio.</figcaption>
+  </figure>
+
+  <div class="panel" aria-live="polite">
+    <div class="ctrls">
+      <div class="seg" role="group" aria-label="Input">
+        <button id="m-voice" aria-pressed="true">Voice in</button><button id="m-text" aria-pressed="false">Text in</button>
+      </div>
+      <div class="seg" role="group" aria-label="Reply">
+        <button id="r-on" aria-pressed="true">Voice reply</button><button id="r-off" aria-pressed="false">Text only</button>
+      </div>
+    </div>
+    <div>
+      <div class="stepno" id="stepno"></div>
+      <div class="steptitle" id="steptitle"></div>
+      <p class="stepbody" id="stepbody"></p>
+    </div>
+    <div><span class="tag" id="mode"></span><span class="muted" style="font-size:13px">what is on the wire</span></div>
+    <pre class="wire" id="wire"></pre>
+    <div class="ctrls">
+      <button id="prev">Previous</button>
+      <button id="next" class="go">Next step</button>
+      <button id="play">Auto-play</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<section>
+<div class="wrap">
+  <h2>Only the text and the speech stream</h2>
+  <p class="muted">Recording and transcription are one-shot: the recorder has to stop before anything is sent, and the transcription endpoint returns all its text in one response. After that, text and audio stream. The chart shows the order things happen in, not measured timings.</p>
+  <div class="tl" id="tl"></div>
+
+  <div class="hops" id="hops"></div>
+</div>
+</section>
+
+<section>
+<div class="wrap two">
+  <div>
+    <h2>The two streams, in code</h2>
+    <p class="muted">LangGraph's <code>graph.stream()</code> uses two modes. <code>messages</code> yields one chunk per LLM token, even though the node calls <code>model.invoke()</code>. <code>updates</code> yields a state patch each time a node finishes. The server turns both into SSE frames.</p>
+<pre class="code"><code>const stream = await graph.stream(input, {
+  configurable: { thread_id },          // MemorySaver keeps history
+  streamMode: ["updates", "messages"],
+});
+for await (const [mode, chunk] of stream) {
+  if (mode === "messages") {             // [AIMessageChunk, meta]
+    if (meta.langgraph_node === "respond") sse("token", msg.content);
+  } else {                               // { node: patch }
+    sse("node", { node });
+    if (node === "transcribe") sse("transcript", patch.transcript);
+    if (node === "speak")      sse("audio", patch.audioUrl);
+  }
+}</code></pre>
+  </div>
+  <div>
+    <h2>Speech piped straight through</h2>
+    <p class="muted">The <code>speak</code> node only queues the text and returns a URL, so the graph finishes right away. MP3 is made when <code>&lt;audio&gt;</code> requests that URL. The server passes each upstream chunk straight to the browser, and the browser decodes MP3 frames as they arrive.</p>
+<pre class="code"><code>const upstream = await fetch(OR + "/audio/speech", {
+  method: "POST",
+  body: JSON.stringify({ model, voice, input: text,
+                         response_format: "mp3" }),
+});
+res.setHeader("Content-Type", "audio/mpeg");
+for await (const chunk of upstream.body) {
+  parts.push(chunk);           // copy kept for replay/download
+  res.write(chunk);            // browser starts playing now
+}
+audioCache.set(id, Buffer.concat(parts));
+res.end();</code></pre>
+  </div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+  <h2>What you can download, and other formats</h2>
+  <p class="muted">The UI offers the three blue files below. The pink ones are other formats the OpenRouter audio API supports, with what each would change.</p>
+  <div class="grid" id="formats"></div>
+</div>
+</section>
+
+<section>
+<div class="wrap two">
+  <div>
+    <h2>Why audio is not sent inside the SSE stream</h2>
+    <p>The answer could carry base64 MP3 chunks inside the same SSE stream. A separate GET was chosen instead because:</p>
+    <ul>
+      <li>base64 adds about 33% to the size, and every chunk would need decoding before playback.</li>
+      <li><code>&lt;audio src&gt;</code> already plays a growing MP3 response without any extra code.</li>
+      <li>The same URL with <code>?download=1</code> is the download, served from the cache.</li>
+      <li>Text appears immediately and never waits for audio.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Where the latency is</h2>
+    <p>Speech can only start once the whole text answer exists, because <code>speak</code> runs after <code>respond</code>. For a 2 to 4 sentence reply that wait is short, which is why the system prompt asks for brief answers.</p>
+    <p class="muted">Next step if you need lower latency: split the token stream at sentence ends, send each sentence to <code>/audio/speech</code> as soon as it is complete, and queue the clips in order. For the lowest latency, use <code>response_format: "pcm"</code> and play it through the Web Audio API.</p>
+  </div>
+</div>
+</section>
+
+<div class="wrap"><footer>Lab 17 · lab_17_voice/server · models are set in <code>.env</code> (CHAT_MODEL, STT_MODEL, TTS_MODEL, TTS_VOICE). Millisecond values in the wire frames are made-up examples.</footer></div>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+let voiceIn = true, voiceOut = true, i = 0, timer = 0;
+
+const IN_VOICE = [
+  { on: ["b-mic"], t: "Record", m: "b", body: "Tapping the mic starts MediaRecorder. It collects compressed chunks in memory: WebM/Opus in Chrome and Firefox, MP4/AAC in Safari. Nothing is sent until you tap again.",
+    w: `navigator.mediaDevices.getUserMedia({ audio: true })\nrecorder.mimeType  →  "audio/webm;codecs=opus"\nondataavailable   →  Blob(…) chunks\n\ntap again → recorder.stop()\n→ Blob 38 KB · plays locally from a blob: URL\n→ FileReader → base64 (data: prefix removed)` },
+  { on: ["b-mic", "a1", "l1", "l1b", "b-in"], t: "Upload once, as JSON", m: "b", body: "The whole clip is one POST, with the audio base64-encoded inside JSON (about a third larger than the raw bytes). The server reads the codec from the mime type and passes it on as a format name.",
+    w: `POST /api/chat\nContent-Type: application/json\n\n{\n  "threadId": "5c1e…",\n  "audio": "GkXfo59ChoEBQveBAULygQRC84EIQoKE…",\n  "mimeType": "audio/webm;codecs=opus",\n  "voice": true\n}` },
+  { on: ["b-in", "a2", "l2", "a3", "l3", "b-stt"], t: "Speech → text", m: "b", body: "The graph routes to the transcribe node, which calls OpenRouter's transcription endpoint. That call is request and response, so the node waits for the full text.",
+    w: `POST https://openrouter.ai/api/v1/audio/transcriptions\n{ "model": "openai/gpt-4o-mini-transcribe",\n  "input_audio": { "data": "GkXf…", "format": "webm" } }\n\n← 200 application/json\n{ "text": "Tell me a fun fact about owls.",\n  "usage": { "seconds": 2.4, "cost": 0.0001 } }` },
+  { on: ["b-in", "a4", "l4", "b-ui"], t: "Transcript arrives first", m: "s", body: "The response to the POST is an open text/event-stream. When the transcribe node finishes, the server sends its result right away, and your bubble changes from \"Transcribing…\" to the words you said.",
+    w: `HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\nevent: node\ndata: {"node":"transcribe","ms":840}\n\nevent: transcript\ndata: "Tell me a fun fact about owls."` },
+];
+const IN_TEXT = [
+  { on: ["b-ui", "a1", "l1", "l1b", "b-in"], t: "Typed message", m: "b", body: "Typed text goes in the same request, without audio. The conditional edge from START sends it to user_text, which wraps the text as a HumanMessage. No speech-to-text call is made.",
+    w: `POST /api/chat\n{ "threadId": "5c1e…", "text": "Tell me a fun fact about owls.", "voice": true }\n\n← text/event-stream\nevent: node\ndata: {"node":"user_text","ms":2}` },
+];
+const ANSWER = [
+  { on: ["b-in", "a5", "b-resp", "a6", "l6", "a6b", "l6b", "b-chat"], t: "The model answers", m: "s", body: "respond sends the system prompt plus the whole thread, which MemorySaver keeps per threadId, to the chat model. OpenRouter streams the reply back token by token.",
+    w: `POST https://openrouter.ai/api/v1/chat/completions\n{ "model": "openai/gpt-4o-mini", "stream": true,\n  "messages": [system, …history, user] }\n\n← text/event-stream\ndata: {"choices":[{"delta":{"content":"Owls"}}]}\ndata: {"choices":[{"delta":{"content":" can"}}]}\ndata: {"choices":[{"delta":{"content":" turn"}}]}\n…\ndata: [DONE]` },
+  { on: ["b-resp", "a7", "l7", "b-ui"], t: "Tokens reach the chat", m: "s", body: "streamMode \"messages\" yields each token as it is produced. The server forwards each one as its own SSE frame, and the UI appends it to the reply bubble, so the text shows up while the model is still writing.",
+    w: `event: token\ndata: "Owls"\n\nevent: token\ndata: " can"\n\nevent: token\ndata: " turn their heads about 270 degrees"\n…\nevent: node\ndata: {"node":"respond","ms":1630}` },
+];
+const SPEAK = [
+  { on: ["b-resp", "a8", "b-speak", "a9", "l9", "b-ui"], t: "Queue speech, return a URL", m: "s", body: "voice is true, so the graph continues to speak. It stores the reply under a new id and returns a URL straight away, without making any audio. Then the stream ends.",
+    w: `event: node\ndata: {"node":"speak","ms":1632}\n\nevent: audio\ndata: "/api/tts/9f3b2c…"\n\nevent: done\ndata: {"ms":1633}` },
+];
+const SPEAK_OFF = [
+  { on: ["b-ui", "a9", "l9"], t: "Text only, then Read aloud", m: "b", body: "With voice replies off, the graph stops after respond. Each answer gets a Read aloud button that posts the text and gets the same kind of URL back.",
+    w: `event: done\ndata: {"ms":1631}\n\n— later, on click —\nPOST /api/tts  { "text": "Owls can turn…" }\n← { "url": "/api/tts/9f3b2c…" }` },
+];
+const AUDIO = [
+  { on: ["b-audio", "a10", "l10", "b-tts", "a11", "l11", "b-speech"], t: "The audio element asks for it", m: "b", body: "Setting audio.src to that URL makes the browser GET it. Only at this point does the server call OpenRouter's speech endpoint.",
+    w: `GET /api/tts/9f3b2c…\nRange: bytes=0-\n\n→ POST https://openrouter.ai/api/v1/audio/speech\n{ "model": "elevenlabs/eleven-flash-v2.5",\n  "voice": "sarah",\n  "input": "Owls can turn their heads…",\n  "response_format": "mp3" }` },
+  { on: ["b-speech", "a12", "l12", "b-tts", "a13", "l13", "b-audio"], t: "MP3 streams and plays", m: "s", body: "OpenRouter sends raw MP3 bytes, not JSON. The server writes each chunk to the browser as it arrives and keeps a copy, and the audio element starts playing before the last byte arrives.",
+    w: `← 200 audio/mpeg   (OpenRouter → server)\n← 200 audio/mpeg   (server → browser)\nTransfer-Encoding: chunked\n\nchunk  4 096 B   ▶ playback starts\nchunk  4 096 B\nchunk  4 096 B\n…\nend    ~70 KB total → audioCache.set(id, mp3)` },
+  { on: ["b-audio", "a10", "l10", "b-tts"], t: "Replay and download from cache", m: "b", body: "Replaying, or clicking Download (the same URL with ?download=1), is served from the cached buffer, so you don't pay for speech generation a second time. Export saves the conversation as chat.md.",
+    w: `GET /api/tts/9f3b2c…?download=1\n\n← 200 audio/mpeg\nContent-Disposition: attachment; filename="reply-9f3b2c1a.mp3"\n(served from memory, no OpenRouter call)` },
+];
+
+function steps() {
+  return [...(voiceIn ? IN_VOICE : IN_TEXT), ...ANSWER, ...(voiceOut ? SPEAK : SPEAK_OFF), ...AUDIO];
+}
+
+function render() {
+  const s = steps(), st = s[i];
+  document.querySelectorAll("svg.flow .on").forEach((e) => e.classList.remove("on"));
+  st.on.forEach((id) => $(id)?.classList.add("on"));
+  $("stepno").textContent = `Step ${i + 1} of ${s.length}`;
+  $("steptitle").textContent = st.t;
+  $("stepbody").textContent = st.body;
+  $("wire").textContent = st.w;
+  const tag = $("mode");
+  tag.className = "tag " + st.m;
+  tag.textContent = st.m === "s" ? "streamed" : "buffered";
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === s.length - 1;
+}
+
+function setMode(kind, val) {
+  if (kind === "in") { voiceIn = val; $("m-voice").setAttribute("aria-pressed", val); $("m-text").setAttribute("aria-pressed", !val); }
+  else { voiceOut = val; $("r-on").setAttribute("aria-pressed", val); $("r-off").setAttribute("aria-pressed", !val); }
+  i = 0; stop(); render();
+}
+function stop() { clearInterval(timer); timer = 0; $("play").textContent = "Auto-play"; }
+
+$("m-voice").onclick = () => setMode("in", true);
+$("m-text").onclick = () => setMode("in", false);
+$("r-on").onclick = () => setMode("out", true);
+$("r-off").onclick = () => setMode("out", false);
+$("prev").onclick = () => { stop(); if (i > 0) { i--; render(); } };
+$("next").onclick = () => { stop(); if (i < steps().length - 1) { i++; render(); } };
+$("play").onclick = () => {
+  if (timer) return stop();
+  if (i === steps().length - 1) i = 0;
+  render();
+  $("play").textContent = "Pause";
+  timer = setInterval(() => { if (i >= steps().length - 1) return stop(); i++; render(); }, 2600);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("button")) return;
+  if (e.key === "ArrowRight") $("next").click();
+  if (e.key === "ArrowLeft") $("prev").click();
+});
+render();
+
+// timeline (relative order, not measurements)
+const TL = [
+  ["Record", 0, 22, "b", "you speak"],
+  ["Upload", 22, 6, "b", "one POST"],
+  ["Speech → text", 28, 12, "b", "whole clip"],
+  ["Answer tokens", 40, 22, "s", "token SSE"],
+  ["Speak node", 62, 1, "b", ""],
+  ["Speech audio", 63, 30, "s", "MP3 chunks"],
+  ["Playback", 66, 34, "s", "starts on first frames"],
+];
+$("tl").innerHTML = TL.map(([n, x, w, k, l]) =>
+  `<div class="tr"><span>${n}</span><div class="track"><div class="bar ${k}" style="left:${x}%;width:${Math.max(w, 1)}%">${l}</div></div></div>`).join("");
+
+const HOPS = [
+  ["Mic → memory", "audio/webm;codecs=opus (Chrome, Firefox) · audio/mp4 (Safari)", "Buffered. MediaRecorder hands over compressed chunks, and they are joined into one Blob when you stop recording."],
+  ["Browser → /api/chat", "application/json · base64 audio or text", "Buffered. A single request, up to 25 MB (the transcription endpoint's limit)."],
+  ["Server → transcriptions", "JSON with input_audio { data, format } → { text, usage }", "Buffered. This endpoint doesn't stream, so the graph waits for the full transcript."],
+  ["Server → chat model", "OpenRouter SSE data: {delta}", "Streamed. LangGraph picks up each token even though the node calls invoke()."],
+  ["/api/chat → browser", "text/event-stream: node · transcript · token · audio · done · error", "Streamed. It's a POST, so the UI reads it with fetch() and a ReadableStream rather than EventSource."],
+  ["Server → speech", "JSON → raw audio/mpeg bytes", "Streamed. The body is a byte stream, written out chunk by chunk."],
+  ["/api/tts → <audio>", "audio/mpeg · chunked, cached once complete", "Streamed the first time. Later requests are served from the in-memory buffer."],
+];
+$("hops").innerHTML = HOPS.map(([k, f, w]) => `<div class="hop"><div class="k">${k}</div><div class="f">${f}</div><div class="w">${w}</div></div>`).join("");
+
+const FORMATS = [
+  ["", ".webm / .m4a", "Your recording. A blob: URL in the browser, offered as a download on your own message bubble. It reaches the server only as base64 for transcription and is never stored."],
+  ["", ".mp3", "The spoken reply, from the Download link next to each audio player. It's the cached bytes, sent with Content-Disposition: attachment."],
+  ["", ".md", "Export writes the whole conversation (your words, transcripts included, and the replies) to chat.md, entirely in the browser."],
+  ["alt", "pcm", "Raw 16-bit little-endian samples with no header. Lowest latency, but you play it through the Web Audio API or add a WAV header yourself."],
+  ["alt", "wav", "Playable anywhere, but larger, and on OpenRouter only the Gemini TTS models produce it."],
+  ["alt", "stream_format: sse", "speech.audio.delta events carrying base64 chunks plus word timestamps. For karaoke-style highlighting with ElevenLabs models."],
+  ["alt", "output_delivery: url", "Returns JSON { url, expires_at } pointing to a file kept for 24 hours, instead of the bytes. Good for sharing a link, but nothing plays until the file is ready."],
+  ["alt", "verbose_json (speech-to-text)", "Segments and word timings. With these you could save your own speech as .srt or .vtt subtitles."],
+];
+$("formats").innerHTML = FORMATS.map(([c, e, p]) => `<div class="card ${c}"><div class="ext">${e}</div><p>${p}</p></div>`).join("");
+}
+</script>
+</body>
+</html>

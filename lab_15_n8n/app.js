@@ -1,6 +1,7 @@
 /**
  * Cars database chat.
- * POST {webhook}  { "message": "QUESTION" }
+ * POST {webhook}  { "message": "QUESTION" }  with  Authorization: Bearer <JWT from localStorage>
+ * A 401/403 from the webhook means the token is invalid: the user is sent back to login.html.
  * The n8n workflow returns JSON: { "output": "..." }.
  */
 "use strict";
@@ -533,6 +534,11 @@ function boot() {
       return;
     }
 
+    if (!Auth.hasValidToken()) {
+      signOut("expired");
+      return;
+    }
+
     const history = state.messages.slice();
     state.messages.push({
       id: uid(),
@@ -564,8 +570,7 @@ function boot() {
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
-          Authorization: "value_123456789",
-          token: "value_123456789",
+          Authorization: Auth.authHeader(),
         },
         body: JSON.stringify({
           message: composeMessage(question, history, state.includeHistory),
@@ -575,6 +580,10 @@ function boot() {
         credentials: "omit",
         referrerPolicy: "no-referrer",
       });
+      if (response.status === 401 || response.status === 403) {
+        signOut("expired");
+        return;
+      }
       const parsed = await readBody(response);
       if (mySeq !== requestSeq) return;
       if (!response.ok) {
@@ -701,6 +710,20 @@ function boot() {
     state.includeHistory = includeHistory.checked;
     persist();
   });
+
+  function signOut(reason) {
+    invalidateRequest();
+    state.messages = [];
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* Ignore storage failures. */
+    }
+    Auth.goToLogin(reason);
+  }
+
+  document.getElementById("sign-out").addEventListener("click", () => signOut());
+  document.getElementById("user-name").textContent = Auth.username();
 
   function currentWebhook() {
     return webhookInput.value.replace(/\s+/g, "");

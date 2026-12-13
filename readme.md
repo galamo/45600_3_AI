@@ -710,6 +710,8 @@ Requirements:
 
 **Goal:** create a small agent in Claude Managed Agents, start a session with it, and test it in the Claude Console.
 
+Runnable project: [`lab_16_claude`](./lab_16_claude/readme.md).
+
 **1. Create the agent**
 
 Create a new Managed Agent named `Release Notes Assistant`.
@@ -746,6 +748,12 @@ Confirm that the agent returns:
 - Recommended tests
 
 ---
+
+## Voice
+
+### Lab 17: voice chat
+
+Runnable project: [`lab_17_voice`](./lab_17_voice/readme.md). Speech-to-text → LangGraph answer (streamed) → text-to-speech (streamed MP3), OpenRouter models only. Flow explainer: [`lab_17_voice/flow.html`](./lab_17_voice/flow.html).
 
 ## Entities and relations
 
