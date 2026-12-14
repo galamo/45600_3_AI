@@ -82,3 +82,7 @@ Select the Google Sheets credential on both append nodes and the vision model cr
 - A receipt dated 30 November 2026 is stored as `30/Nov/26` on the expenses tab.
 - Unrecognized seller type (for example a pharmacy): category `שונות`, row still on the expenses tab.
 - Total scratched out or two conflicting totals: no new expenses row; one errors row with `חסר` = `סכום`.
+
+<!-- Upload the file into Drive - Link in the file  -->
+<!-- Upload => link to the file  -->
+<!-- CSV another column link to reciept  -->
