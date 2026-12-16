@@ -1,5 +1,5 @@
 /**
- * Thin fetch calls to OpenRouter's audio endpoints (no SDK):
+ * Thin fetch calls to OpenRouter's audio and embeddings endpoints (no SDK):
  *  - POST /audio/transcriptions  → speech-to-text (JSON in, JSON out)
  *  - POST /audio/speech          → text-to-speech (JSON in, raw MP3 byte stream out)
  */
@@ -13,6 +13,7 @@ export const config = {
   STT_MODEL: process.env.STT_MODEL ?? "openai/gpt-4o-mini-transcribe",
   TTS_MODEL: process.env.TTS_MODEL ?? "elevenlabs/eleven-flash-v2.5",
   TTS_VOICE: process.env.TTS_VOICE ?? "sarah",
+  EMBEDDING_MODEL: process.env.EMBEDDING_MODEL ?? "openai/text-embedding-3-small",
 };
 
 if (!config.OPENROUTER_API_KEY) {
@@ -24,6 +25,24 @@ const headers = {
   Authorization: `Bearer ${config.OPENROUTER_API_KEY}`,
   "Content-Type": "application/json",
 };
+
+export async function embed(input: string[]): Promise<number[][]> {
+  const res = await fetch(`${config.OPENROUTER_BASE_URL}/embeddings`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ model: config.EMBEDDING_MODEL, input }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`Pricing embeddings failed (HTTP ${res.status}).`);
+
+  const { data } = (await res.json()) as { data?: { index: number; embedding: number[] }[] };
+  if (!Array.isArray(data) || data.length !== input.length) throw new Error("Missing pricing embeddings.");
+  const rows = data.slice().sort((a, b) => a.index - b.index);
+  if (!rows.every(({ index, embedding }, i) =>
+    index === i && Array.isArray(embedding) && embedding.length > 0 && embedding.every(Number.isFinite)
+  )) throw new Error("Invalid pricing embeddings.");
+  return rows.map(({ embedding }) => embedding);
+}
 
 /** Speech → text. `audioBase64` is raw base64 (no data: prefix); `format` is webm | m4a | ogg | wav | mp3. */
 export async function transcribe(audioBase64: string, format: string): Promise<string> {

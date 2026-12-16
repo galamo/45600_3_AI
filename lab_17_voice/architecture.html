@@ -49,11 +49,11 @@ a{color:var(--sky)}
 <div class="wrap">
 <header>
   <h1>Lab 17 · <b>Voice chat architecture</b></h1>
-  <p class="lede">Three parts: the browser records audio and plays it back, an Express + LangGraph server runs the conversation, and OpenRouter provides all three models (speech-to-text, chat, text-to-speech). The speech is made on the server, but only after the browser asks for it, and it streams back as MP3.</p>
+  <p class="lede">The browser records and plays audio. Express and LangGraph retrieve construction prices from PostgreSQL before answering every typed or spoken question. OpenRouter handles transcription, embeddings, chat, and speech; the MP3 streams when the browser asks for it.</p>
 </header>
 
 <div class="scroll">
-<svg class="arch" viewBox="0 0 1200 720" role="img" aria-label="Architecture diagram: browser, Express and LangGraph server, OpenRouter models">
+<svg class="arch" viewBox="0 0 1200 720" role="img" aria-label="Architecture diagram: browser, Express and LangGraph server, PostgreSQL pricing retrieval, and OpenRouter models">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8fd3ff"/></marker>
     <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff5c8a"/></marker>
@@ -81,15 +81,19 @@ a{color:var(--sky)}
   <!-- LangGraph group -->
   <rect class="group" x="340" y="150" width="520" height="250" rx="10"/>
   <text class="glbl" x="354" y="170">LangGraph · src/graph.ts</text>
-  <g class="box node"><rect x="360" y="186" width="160" height="50"/><text class="t" x="372" y="207">transcribe</text><text class="s" x="372" y="225">audio → HumanMessage</text></g>
-  <g class="box node"><rect x="360" y="256" width="160" height="50"/><text class="t" x="372" y="277">user_text</text><text class="s" x="372" y="295">text → HumanMessage</text></g>
-  <g class="box node"><rect x="566" y="222" width="130" height="50"/><text class="t" x="578" y="243">respond</text><text class="s" x="578" y="261">ChatOpenRouter</text></g>
-  <g class="box node"><rect x="744" y="222" width="100" height="50"/><text class="t" x="756" y="243">speak</text><text class="s" x="756" y="261">text → URL</text></g>
-  <g class="box store"><rect x="360" y="330" width="330" height="50"/><text class="t" x="372" y="351">MemorySaver</text><text class="s" x="372" y="369">chat history per thread_id</text></g>
-  <path class="arr" d="M520,211 L566,238" marker-end="url(#a)"/>
-  <path class="arr" d="M520,281 L566,258" marker-end="url(#a)"/>
-  <path class="arr" d="M696,247 L744,247" marker-end="url(#a)"/>
-  <text class="lbl" x="700" y="240">voice?</text>
+  <g class="box node"><rect x="360" y="186" width="145" height="50"/><text class="t" x="372" y="207">transcribe</text><text class="s" x="372" y="225">audio → text</text></g>
+  <g class="box node"><rect x="360" y="256" width="145" height="50"/><text class="t" x="372" y="277">user_text</text><text class="s" x="372" y="295">typed question</text></g>
+  <g class="box node"><rect x="538" y="222" width="96" height="50"/><text class="t" x="548" y="243">retrieve</text><text class="s" x="548" y="261">find prices</text></g>
+  <g class="box node"><rect x="659" y="222" width="106" height="50"/><text class="t" x="669" y="243">respond</text><text class="s" x="669" y="261">stream answer</text></g>
+  <g class="box node"><rect x="785" y="222" width="60" height="50"/><text class="t" x="792" y="243">speak</text><text class="s" x="792" y="261">TTS URL</text></g>
+  <g class="box store"><rect x="360" y="330" width="165" height="50"/><text class="t" x="372" y="351">MemorySaver</text><text class="s" x="372" y="369">history by thread ID</text></g>
+  <g class="box"><rect x="538" y="330" width="157" height="50"/><text class="t" x="548" y="351">PostgreSQL</text><text class="s" x="548" y="369">pgvector pricing index</text></g>
+  <path class="arr" d="M505,211 L538,238" marker-end="url(#a)"/>
+  <path class="arr" d="M505,281 L538,258" marker-end="url(#a)"/>
+  <path class="arr" d="M586,272 L586,330" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="arr" d="M634,247 L659,247" marker-end="url(#a)"/>
+  <path class="arr" d="M765,247 L785,247" marker-end="url(#a)"/>
+  <text class="lbl" x="765" y="214">voice?</text>
   <path class="arr" d="M600,130 L600,150" marker-end="url(#a)"/>
 
   <!-- server: stores -->
@@ -113,9 +117,9 @@ a{color:var(--sky)}
   <text class="lbl" x="280" y="226">audio</text>
 
   <!-- graph → models -->
-  <path class="arr" d="M520,200 C620,180 820,190 924,212" marker-end="url(#a)"/>
+  <path class="arr" d="M505,200 C620,180 820,190 924,212" marker-end="url(#a)"/>
   <text class="lbl" x="760" y="186">clip → transcript</text>
-  <path class="arr sse" d="M696,264 C780,300 850,330 924,330" marker-start="url(#ap)" marker-end="url(#ap)"/>
+  <path class="arr sse" d="M765,266 C780,300 850,330 924,330" marker-start="url(#ap)" marker-end="url(#ap)"/>
   <text class="lbl" x="800" y="296">tokens stream</text>
 
   <!-- graph → SSE back to browser -->
@@ -123,7 +127,7 @@ a{color:var(--sky)}
   <text class="lbl" x="284" y="322">SSE</text>
 
   <!-- speak → ttsQueue -->
-  <path class="arr" d="M794,272 L794,420 L465,420 L465,440" marker-end="url(#a)"/>
+  <path class="arr" d="M815,272 L815,420 L465,420 L465,440" marker-end="url(#a)"/>
   <text class="lbl" x="700" y="414">queue reply text</text>
 
   <!-- audio player ↔ GET tts -->
@@ -162,10 +166,10 @@ a{color:var(--sky)}
   <div class="grid">
     <div class="card"><div class="f">ui/app.ts</div><h3>1 · Record and send</h3><p>MediaRecorder captures the mic. The clip is base64-encoded and POSTed to <code>/api/chat</code> along with <code>threadId</code> and <code>voice</code>.</p></div>
     <div class="card"><div class="f">graph.ts · transcribe</div><h3>2 · Speech → text</h3><p>The clip goes to OpenRouter <code>/audio/transcriptions</code>. The transcript becomes a <code>HumanMessage</code> and is sent to the browser as a <code>transcript</code> event.</p></div>
-    <div class="card"><div class="f">graph.ts · respond</div><h3>3 · Answer</h3><p><code>ChatOpenRouter</code> answers with the full history from <code>MemorySaver</code>. Each token is forwarded as an SSE <code>token</code> event as it arrives.</p></div>
+    <div class="card"><div class="f">graph.ts · retrieve → respond</div><h3>3 · Find prices and answer</h3><p>OpenRouter embeds the question, pgvector finds the closest entries from the Lab 7 pricing guide, and <code>ChatOpenRouter</code> uses them to answer briefly. Tokens are forwarded as SSE events.</p></div>
     <div class="card"><div class="f">graph.ts · speak</div><h3>4 · Queue speech</h3><p>If voice is on, the reply text goes into <code>ttsQueue</code> and only a URL (<code>/api/tts/:id</code>) is sent back as the <code>audio</code> event. No audio has been made yet.</p></div>
     <div class="card"><div class="f">server.ts · GET /api/tts/:id</div><h3>5 · Text → speech</h3><p>When the <code>&lt;audio&gt;</code> element opens the URL, the server calls <code>/audio/speech</code> and pipes the MP3 bytes straight through, so playback starts right away. The result is cached for replays and downloads.</p></div>
-    <div class="card"><div class="f">.env</div><h3>Models</h3><p><code>STT_MODEL</code>, <code>CHAT_MODEL</code>, <code>TTS_MODEL</code> / <code>TTS_VOICE</code>. Choose a TTS model that supports your language (e.g. <code>elevenlabs/eleven-v3</code> for Hebrew).</p></div>
+    <div class="card"><div class="f">.env</div><h3>Models</h3><p><code>STT_MODEL</code>, <code>EMBEDDING_MODEL</code>, <code>CHAT_MODEL</code>, and <code>TTS_MODEL</code> / <code>TTS_VOICE</code>.</p></div>
   </div>
 </section>
 

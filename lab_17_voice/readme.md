@@ -1,6 +1,6 @@
 # Lab 17 — Voice chat (speech-to-text → LangGraph → text-to-speech)
 
-A small chat UI where you can **type** or **record your voice**. A LangGraph graph transcribes the audio, answers with a chat model (streamed token by token), and can **speak the answer back** as an MP3 that starts playing while it is still being generated. Every model is an **OpenRouter** model.
+A chat UI for typed and spoken construction pricing questions. Every turn retrieves relevant entries from PostgreSQL before generating a short, streamed answer. Optional voice replies stream as MP3. All models run on OpenRouter.
 
 Architecture diagram (browser · server · OpenRouter): [`architecture.html`](./architecture.html)
 
@@ -9,13 +9,18 @@ Flow explainer (what streams, what's buffered, formats): [`flow.html`](./flow.ht
 ## Run
 
 ```bash
-cd lab_17_voice/server
-cp .env.example .env        # set OPENROUTER_API_KEY
+cd lab_17_voice
+docker compose up -d --wait  # PostgreSQL + pgvector
+cd server
+cp .env.example .env         # if you don't already have .env; set OPENROUTER_API_KEY
 npm install
-npm run dev                 # builds ui/app.ts → public/app.js, starts http://localhost:3017
+npm run ingest               # imports ../../lab_7_RAG/data/pricing.txt
+npm run dev                  # http://localhost:3017
 ```
 
 Open http://localhost:3017 and allow microphone access. Tap the mic to start recording and tap again to send.
+
+Re-run `npm run ingest` after editing the pricing file or changing `EMBEDDING_MODEL`. This replaces the existing entries without creating duplicates. PostgreSQL uses port `5435` by default; if you set `PG_PORT` for Compose, update the port in `server/.env`'s `DATABASE_URL` too.
 
 ## Models (`.env`)
 
@@ -23,6 +28,7 @@ Open http://localhost:3017 and allow microphone access. Tap the mic to start rec
 |---|---|---|
 | `STT_MODEL` | `openai/gpt-4o-mini-transcribe` | `POST /api/v1/audio/transcriptions` |
 | `CHAT_MODEL` | `openai/gpt-4o-mini` | `POST /api/v1/chat/completions` (via `@langchain/openrouter`) |
+| `EMBEDDING_MODEL` | `openai/text-embedding-3-small` | `POST /api/v1/embeddings` |
 | `TTS_MODEL` / `TTS_VOICE` | `elevenlabs/eleven-flash-v2.5` / `sarah` | `POST /api/v1/audio/speech` |
 
 To list other models and their voices: `curl https://openrouter.ai/api/v1/audio/speech/models` and `.../audio/transcriptions/models`.
@@ -31,12 +37,13 @@ To list other models and their voices: `curl https://openrouter.ai/api/v1/audio/
 
 ```
 START ─┬─ audio? ─► transcribe ─┐
-       └─ text   ─► user_text  ─┴─► respond ─┬─ voice? ─► speak ─► END
-                                             └──────────────────► END
+       └─ text   ─► user_text  ─┴─► retrieve ─► respond ─┬─ voice? ─► speak ─► END
+                                                         └──────────────────► END
 ```
 
 - `transcribe` sends the base64 clip to OpenRouter speech-to-text and turns the result into a `HumanMessage`.
-- `respond` calls `ChatOpenRouter`. Tokens stream out through `streamMode: "messages"`.
+- `retrieve` resolves follow-ups using recent history and searches pgvector for the closest pricing entries.
+- `respond` answers from those entries or says the price is not listed. Tokens stream out through `streamMode: "messages"`.
 - `speak` queues the reply text and returns `/api/tts/:id`. No audio is made yet.
 - `MemorySaver` keeps the conversation per `threadId`.
 
@@ -52,12 +59,21 @@ START ─┬─ audio? ─► transcribe ─┐
 
 ```
 lab_17_voice/
+  compose.yaml         local PostgreSQL database
+  db/init.sql          pgvector schema
   architecture.html    architecture diagram
   flow.html            explainer page
   server/
-    src/openrouter.ts  config + STT / TTS fetch calls
+    src/openrouter.ts  config + STT / TTS / embedding calls
+    src/ingest.ts      pricing import command
+    src/rag.ts         chunking, storage and retrieval
     src/graph.ts       LangGraph
     src/server.ts      Express routes (SSE + audio pipe)
     ui/app.ts          chat UI logic (TypeScript → public/app.js)
     public/index.html  chat UI
 ```
+
+
+
+# HW
+1. Try to connect lab_17 to lab_9_c. 

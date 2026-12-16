@@ -85,7 +85,7 @@ footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px soli
 <div class="wrap">
 <header>
   <h1>One voice turn, <b>hop by hop</b></h1>
-  <p class="lede">Lab 17: you record a question, it becomes text, a LangGraph agent answers token by token, and the answer is spoken back as an MP3 that starts playing while it is still being generated. All three models are OpenRouter models. Step through a turn below to see what goes over the wire at each hop.</p>
+  <p class="lede">Lab 17: ask a construction pricing question by voice or text. LangGraph looks up matching prices in PostgreSQL, streams a short answer, and optionally plays it back as an MP3. Step through one turn to see what goes over the wire.</p>
 </header>
 
 <div class="stage">
@@ -107,7 +107,7 @@ footer{padding:30px 0 60px;color:var(--muted);font-size:14px;border-top:1px soli
       <g class="box" id="b-audio"><rect x="750" y="46" width="200" height="56" rx="10"/><text class="t" x="850" y="70" text-anchor="middle">&lt;audio&gt;</text><text class="s" x="850" y="89" text-anchor="middle">progressive MP3</text></g>
 
       <g class="box" id="b-in"><rect x="40" y="206" width="190" height="56" rx="10"/><text class="t" x="135" y="230" text-anchor="middle">transcribe | user_text</text><text class="s" x="135" y="249" text-anchor="middle">graph node</text></g>
-      <g class="box" id="b-resp"><rect x="320" y="206" width="170" height="56" rx="10"/><text class="t" x="405" y="230" text-anchor="middle">respond</text><text class="s" x="405" y="249" text-anchor="middle">ChatOpenRouter</text></g>
+      <g class="box" id="b-resp"><rect x="320" y="206" width="170" height="56" rx="10"/><text class="t" x="405" y="230" text-anchor="middle">retrieve → respond</text><text class="s" x="405" y="249" text-anchor="middle">pgvector → ChatOpenRouter</text></g>
       <g class="box" id="b-speak"><rect x="540" y="206" width="150" height="56" rx="10"/><text class="t" x="615" y="230" text-anchor="middle">speak</text><text class="s" x="615" y="249" text-anchor="middle">queue → url</text></g>
       <g class="box" id="b-tts"><rect x="750" y="206" width="200" height="56" rx="10"/><text class="t" x="850" y="230" text-anchor="middle">GET /api/tts/:id</text><text class="s" x="850" y="249" text-anchor="middle">pipe + cache</text></g>
 
@@ -246,13 +246,13 @@ res.end();</code></pre>
   </div>
   <div>
     <h2>Where the latency is</h2>
-    <p>Speech can only start once the whole text answer exists, because <code>speak</code> runs after <code>respond</code>. For a 2 to 4 sentence reply that wait is short, which is why the system prompt asks for brief answers.</p>
+    <p>Speech can only start once the whole text answer exists, because <code>speak</code> runs after <code>respond</code>. The system prompt asks for a short, direct reply to keep that wait brief.</p>
     <p class="muted">Next step if you need lower latency: split the token stream at sentence ends, send each sentence to <code>/audio/speech</code> as soon as it is complete, and queue the clips in order. For the lowest latency, use <code>response_format: "pcm"</code> and play it through the Web Audio API.</p>
   </div>
 </div>
 </section>
 
-<div class="wrap"><footer>Lab 17 · lab_17_voice/server · models are set in <code>.env</code> (CHAT_MODEL, STT_MODEL, TTS_MODEL, TTS_VOICE). Millisecond values in the wire frames are made-up examples.</footer></div>
+<div class="wrap"><footer>Lab 17 · lab_17_voice/server · models are set in <code>.env</code> (CHAT_MODEL, EMBEDDING_MODEL, STT_MODEL, TTS_MODEL, TTS_VOICE). Millisecond values in the wire frames are made-up examples.</footer></div>
 
 <script>
 {
@@ -265,19 +265,21 @@ const IN_VOICE = [
   { on: ["b-mic", "a1", "l1", "l1b", "b-in"], t: "Upload once, as JSON", m: "b", body: "The whole clip is one POST, with the audio base64-encoded inside JSON (about a third larger than the raw bytes). The server reads the codec from the mime type and passes it on as a format name.",
     w: `POST /api/chat\nContent-Type: application/json\n\n{\n  "threadId": "5c1e…",\n  "audio": "GkXfo59ChoEBQveBAULygQRC84EIQoKE…",\n  "mimeType": "audio/webm;codecs=opus",\n  "voice": true\n}` },
   { on: ["b-in", "a2", "l2", "a3", "l3", "b-stt"], t: "Speech → text", m: "b", body: "The graph routes to the transcribe node, which calls OpenRouter's transcription endpoint. That call is request and response, so the node waits for the full text.",
-    w: `POST https://openrouter.ai/api/v1/audio/transcriptions\n{ "model": "openai/gpt-4o-mini-transcribe",\n  "input_audio": { "data": "GkXf…", "format": "webm" } }\n\n← 200 application/json\n{ "text": "Tell me a fun fact about owls.",\n  "usage": { "seconds": 2.4, "cost": 0.0001 } }` },
+    w: `POST https://openrouter.ai/api/v1/audio/transcriptions\n{ "model": "openai/gpt-4o-mini-transcribe",\n  "input_audio": { "data": "GkXf…", "format": "webm" } }\n\n← 200 application/json\n{ "text": "How much to install a toilet?",\n  "usage": { "seconds": 2.4, "cost": 0.0001 } }` },
   { on: ["b-in", "a4", "l4", "b-ui"], t: "Transcript arrives first", m: "s", body: "The response to the POST is an open text/event-stream. When the transcribe node finishes, the server sends its result right away, and your bubble changes from \"Transcribing…\" to the words you said.",
-    w: `HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\nevent: node\ndata: {"node":"transcribe","ms":840}\n\nevent: transcript\ndata: "Tell me a fun fact about owls."` },
+    w: `HTTP/1.1 200 OK\nContent-Type: text/event-stream\n\nevent: node\ndata: {"node":"transcribe","ms":840}\n\nevent: transcript\ndata: "How much to install a toilet?"` },
 ];
 const IN_TEXT = [
   { on: ["b-ui", "a1", "l1", "l1b", "b-in"], t: "Typed message", m: "b", body: "Typed text goes in the same request, without audio. The conditional edge from START sends it to user_text, which wraps the text as a HumanMessage. No speech-to-text call is made.",
-    w: `POST /api/chat\n{ "threadId": "5c1e…", "text": "Tell me a fun fact about owls.", "voice": true }\n\n← text/event-stream\nevent: node\ndata: {"node":"user_text","ms":2}` },
+    w: `POST /api/chat\n{ "threadId": "5c1e…", "text": "How much to install a toilet?", "voice": true }\n\n← text/event-stream\nevent: node\ndata: {"node":"user_text","ms":2}` },
 ];
 const ANSWER = [
-  { on: ["b-in", "a5", "b-resp", "a6", "l6", "a6b", "l6b", "b-chat"], t: "The model answers", m: "s", body: "respond sends the system prompt plus the whole thread, which MemorySaver keeps per threadId, to the chat model. OpenRouter streams the reply back token by token.",
-    w: `POST https://openrouter.ai/api/v1/chat/completions\n{ "model": "openai/gpt-4o-mini", "stream": true,\n  "messages": [system, …history, user] }\n\n← text/event-stream\ndata: {"choices":[{"delta":{"content":"Owls"}}]}\ndata: {"choices":[{"delta":{"content":" can"}}]}\ndata: {"choices":[{"delta":{"content":" turn"}}]}\n…\ndata: [DONE]` },
+  { on: ["b-in", "a5", "b-resp"], t: "Look up prices", m: "b", body: "Every typed or transcribed question runs through retrieve. OpenRouter embeds the search query, then PostgreSQL returns the closest entries from the Lab 7 pricing guide.",
+    w: `POST https://openrouter.ai/api/v1/embeddings\n{ "model": "openai/text-embedding-3-small",\n  "input": ["How much to install a toilet?"] }\n\n→ PostgreSQL cosine search\n← Bathroom: Install toilet $250 - $450\n…\n\nevent: node\ndata: {"node":"retrieve","ms":1120}` },
+  { on: ["b-in", "a5", "b-resp", "a6", "l6", "a6b", "l6b", "b-chat"], t: "The model answers", m: "s", body: "respond gives the retrieved prices and conversation history to the chat model. OpenRouter streams a short answer back token by token.",
+    w: `POST https://openrouter.ai/api/v1/chat/completions\n{ "model": "openai/gpt-4o-mini", "stream": true,\n  "messages": [systemWithPrices, …history, user] }\n\n← text/event-stream\ndata: {"choices":[{"delta":{"content":"$250"}}]}\ndata: {"choices":[{"delta":{"content":"–$450"}}]}\ndata: {"choices":[{"delta":{"content":" to install a toilet."}}]}\n…\ndata: [DONE]` },
   { on: ["b-resp", "a7", "l7", "b-ui"], t: "Tokens reach the chat", m: "s", body: "streamMode \"messages\" yields each token as it is produced. The server forwards each one as its own SSE frame, and the UI appends it to the reply bubble, so the text shows up while the model is still writing.",
-    w: `event: token\ndata: "Owls"\n\nevent: token\ndata: " can"\n\nevent: token\ndata: " turn their heads about 270 degrees"\n…\nevent: node\ndata: {"node":"respond","ms":1630}` },
+    w: `event: token\ndata: "$250"\n\nevent: token\ndata: "–$450"\n\nevent: token\ndata: " to install a toilet."\n…\nevent: node\ndata: {"node":"respond","ms":1630}` },
 ];
 const SPEAK = [
   { on: ["b-resp", "a8", "b-speak", "a9", "l9", "b-ui"], t: "Queue speech, return a URL", m: "s", body: "voice is true, so the graph continues to speak. It stores the reply under a new id and returns a URL straight away, without making any audio. Then the stream ends.",
@@ -285,11 +287,11 @@ const SPEAK = [
 ];
 const SPEAK_OFF = [
   { on: ["b-ui", "a9", "l9"], t: "Text only, then Read aloud", m: "b", body: "With voice replies off, the graph stops after respond. Each answer gets a Read aloud button that posts the text and gets the same kind of URL back.",
-    w: `event: done\ndata: {"ms":1631}\n\n— later, on click —\nPOST /api/tts  { "text": "Owls can turn…" }\n← { "url": "/api/tts/9f3b2c…" }` },
+    w: `event: done\ndata: {"ms":1631}\n\n— later, on click —\nPOST /api/tts  { "text": "$250–$450 to install a toilet." }\n← { "url": "/api/tts/9f3b2c…" }` },
 ];
 const AUDIO = [
   { on: ["b-audio", "a10", "l10", "b-tts", "a11", "l11", "b-speech"], t: "The audio element asks for it", m: "b", body: "Setting audio.src to that URL makes the browser GET it. Only at this point does the server call OpenRouter's speech endpoint.",
-    w: `GET /api/tts/9f3b2c…\nRange: bytes=0-\n\n→ POST https://openrouter.ai/api/v1/audio/speech\n{ "model": "elevenlabs/eleven-flash-v2.5",\n  "voice": "sarah",\n  "input": "Owls can turn their heads…",\n  "response_format": "mp3" }` },
+    w: `GET /api/tts/9f3b2c…\nRange: bytes=0-\n\n→ POST https://openrouter.ai/api/v1/audio/speech\n{ "model": "elevenlabs/eleven-flash-v2.5",\n  "voice": "sarah",\n  "input": "$250–$450 to install a toilet.",\n  "response_format": "mp3" }` },
   { on: ["b-speech", "a12", "l12", "b-tts", "a13", "l13", "b-audio"], t: "MP3 streams and plays", m: "s", body: "OpenRouter sends raw MP3 bytes, not JSON. The server writes each chunk to the browser as it arrives and keeps a copy, and the audio element starts playing before the last byte arrives.",
     w: `← 200 audio/mpeg   (OpenRouter → server)\n← 200 audio/mpeg   (server → browser)\nTransfer-Encoding: chunked\n\nchunk  4 096 B   ▶ playback starts\nchunk  4 096 B\nchunk  4 096 B\n…\nend    ~70 KB total → audioCache.set(id, mp3)` },
   { on: ["b-audio", "a10", "l10", "b-tts"], t: "Replay and download from cache", m: "b", body: "Replaying, or clicking Download (the same URL with ?download=1), is served from the cached buffer, so you don't pay for speech generation a second time. Export saves the conversation as chat.md.",
