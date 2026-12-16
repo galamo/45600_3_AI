@@ -2,6 +2,8 @@
 
 A small chat UI where you can **type** or **record your voice**. A LangGraph graph transcribes the audio, answers with a chat model (streamed token by token), and can **speak the answer back** as an MP3 that starts playing while it is still being generated. Every model is an **OpenRouter** model.
 
+Architecture diagram (browser · server · OpenRouter): [`architecture.html`](./architecture.html)
+
 Flow explainer (what streams, what's buffered, formats): [`flow.html`](./flow.html)
 
 ## Run
@@ -50,6 +52,7 @@ START ─┬─ audio? ─► transcribe ─┐
 
 ```
 lab_17_voice/
+  architecture.html    architecture diagram
   flow.html            explainer page
   server/
     src/openrouter.ts  config + STT / TTS fetch calls

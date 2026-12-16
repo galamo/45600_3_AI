@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 17 — Voice chat architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--band:#0f2f50;--band2:#0c2a49;--ink:#fff;--muted:#a9c3db;--sky:#8fd3ff;--pink:#ff5c8a;--gold:#ffd27a;--line:#22476d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 18px}
+h1{font-weight:300;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px}
+h1 b{font-weight:700}
+h2{font-weight:300;font-size:clamp(24px,3vw,32px);margin:0 0 12px}
+.lede{max-width:70ch;color:var(--muted);font-size:17px;margin:0}
+section{padding:36px 0;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}
+svg.arch{width:100%;min-width:900px;height:auto;display:block;background:var(--band2);border-radius:14px}
+svg.arch text{font-family:"Hanken Grotesk",sans-serif;fill:#fff}
+.lanebg{fill:var(--band);rx:12}
+.lane{font-size:13px;font-weight:700;fill:var(--sky)!important;letter-spacing:.06em}
+.box rect{fill:#0a2540;stroke:var(--sky);stroke-width:1.2;rx:8}
+.box.node rect{stroke:var(--pink);fill:#2a1b3d}
+.box.store rect{stroke:var(--gold);stroke-dasharray:5 3}
+.box .t{font-size:14px;font-weight:600}
+.box .s{font-size:10.5px;fill:var(--muted)!important;font-family:"JetBrains Mono",monospace}
+.group{fill:none;stroke:var(--pink);stroke-width:1;stroke-dasharray:6 4;opacity:.7}
+.glbl{font-size:12px;font-weight:700;fill:var(--pink)!important}
+.arr{stroke:var(--sky);stroke-width:1.6;fill:none}
+.arr.sse{stroke:var(--pink);stroke-width:2.2}
+.arr.mp3{stroke:var(--gold);stroke-width:2.2}
+.lbl{font-size:11px;fill:var(--muted)!important}
+.legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;color:var(--muted);font-size:14px}
+.legend span::before{content:"";display:inline-block;width:22px;height:3px;margin-right:8px;vertical-align:middle;background:var(--c)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:var(--band);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:0;color:#dbe8f4;font-size:15px}
+.card .f{font:12px "JetBrains Mono",monospace;color:var(--sky);margin-bottom:6px}
+footer{padding:26px 0 50px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+a{color:var(--sky)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Lab 17 · <b>Voice chat architecture</b></h1>
+  <p class="lede">Three parts: the browser records audio and plays it back, an Express + LangGraph server runs the conversation, and OpenRouter provides all three models (speech-to-text, chat, text-to-speech). The speech is made on the server, but only after the browser asks for it, and it streams back as MP3.</p>
+</header>
+
+<div class="scroll">
+<svg class="arch" viewBox="0 0 1200 720" role="img" aria-label="Architecture diagram: browser, Express and LangGraph server, OpenRouter models">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8fd3ff"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff5c8a"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd27a"/></marker>
+  </defs>
+
+  <!-- lanes -->
+  <rect class="lanebg" x="16" y="16" width="280" height="688"/>
+  <rect class="lanebg" x="316" y="16" width="568" height="688"/>
+  <rect class="lanebg" x="904" y="16" width="280" height="688"/>
+  <text class="lane" x="36" y="46">BROWSER</text>
+  <text class="lane" x="336" y="46">SERVER · Express (src/server.ts) :3017</text>
+  <text class="lane" x="924" y="46">OPENROUTER · /api/v1</text>
+
+  <!-- browser -->
+  <g class="box"><rect x="36" y="76" width="240" height="60"/><text class="t" x="50" y="100">Chat UI</text><text class="s" x="50" y="120">public/index.html + ui/app.ts</text></g>
+  <g class="box"><rect x="36" y="176" width="240" height="60"/><text class="t" x="50" y="200">MediaRecorder (mic)</text><text class="s" x="50" y="220">webm | m4a → base64</text></g>
+  <g class="box"><rect x="36" y="300" width="240" height="60"/><text class="t" x="50" y="324">SSE reader</text><text class="s" x="50" y="344">node·transcript·token·audio</text></g>
+  <g class="box"><rect x="36" y="470" width="240" height="60"/><text class="t" x="50" y="494">&lt;audio&gt; player</text><text class="s" x="50" y="514">src = /api/tts/:id</text></g>
+  <g class="box"><rect x="36" y="604" width="240" height="60"/><text class="t" x="50" y="628">“Read aloud” button</text><text class="s" x="50" y="648">when voice replies are off</text></g>
+
+  <!-- server: chat route -->
+  <g class="box"><rect x="340" y="76" width="520" height="54"/><text class="t" x="354" y="98">POST /api/chat</text><text class="s" x="354" y="118">{ threadId, text | audio, mimeType, voice } → text/event-stream</text></g>
+
+  <!-- LangGraph group -->
+  <rect class="group" x="340" y="150" width="520" height="250" rx="10"/>
+  <text class="glbl" x="354" y="170">LangGraph · src/graph.ts</text>
+  <g class="box node"><rect x="360" y="186" width="160" height="50"/><text class="t" x="372" y="207">transcribe</text><text class="s" x="372" y="225">audio → HumanMessage</text></g>
+  <g class="box node"><rect x="360" y="256" width="160" height="50"/><text class="t" x="372" y="277">user_text</text><text class="s" x="372" y="295">text → HumanMessage</text></g>
+  <g class="box node"><rect x="566" y="222" width="130" height="50"/><text class="t" x="578" y="243">respond</text><text class="s" x="578" y="261">ChatOpenRouter</text></g>
+  <g class="box node"><rect x="744" y="222" width="100" height="50"/><text class="t" x="756" y="243">speak</text><text class="s" x="756" y="261">text → URL</text></g>
+  <g class="box store"><rect x="360" y="330" width="330" height="50"/><text class="t" x="372" y="351">MemorySaver</text><text class="s" x="372" y="369">chat history per thread_id</text></g>
+  <path class="arr" d="M520,211 L566,238" marker-end="url(#a)"/>
+  <path class="arr" d="M520,281 L566,258" marker-end="url(#a)"/>
+  <path class="arr" d="M696,247 L744,247" marker-end="url(#a)"/>
+  <text class="lbl" x="700" y="240">voice?</text>
+  <path class="arr" d="M600,130 L600,150" marker-end="url(#a)"/>
+
+  <!-- server: stores -->
+  <g class="box store"><rect x="340" y="440" width="250" height="54"/><text class="t" x="354" y="462">ttsQueue</text><text class="s" x="354" y="482">Map id → reply text</text></g>
+  <g class="box store"><rect x="610" y="440" width="250" height="54"/><text class="t" x="624" y="462">audioCache</text><text class="s" x="624" y="482">Map id → MP3 Buffer</text></g>
+
+  <!-- server: tts routes -->
+  <g class="box"><rect x="340" y="530" width="520" height="54"/><text class="t" x="354" y="552">GET /api/tts/:id</text><text class="s" x="354" y="572">calls TTS, pipes MP3 chunks as they arrive, then caches</text></g>
+  <g class="box"><rect x="340" y="610" width="520" height="54"/><text class="t" x="354" y="632">POST /api/tts</text><text class="s" x="354" y="652">{ text } → { url }</text></g>
+  <text class="lbl" x="340" y="696">+ express.static(public/) serves the UI</text>
+
+  <!-- openrouter -->
+  <g class="box"><rect x="924" y="186" width="240" height="60"/><text class="t" x="938" y="210">/audio/transcriptions</text><text class="s" x="938" y="230">STT gpt-4o-mini-transcribe</text></g>
+  <g class="box"><rect x="924" y="300" width="240" height="60"/><text class="t" x="938" y="324">/chat/completions</text><text class="s" x="938" y="344">CHAT gpt-4o-mini</text></g>
+  <g class="box"><rect x="924" y="526" width="240" height="60"/><text class="t" x="938" y="550">/audio/speech</text><text class="s" x="938" y="570">TTS eleven-flash-v2.5</text></g>
+
+  <!-- browser → chat route -->
+  <path class="arr" d="M276,100 L340,100" marker-end="url(#a)"/>
+  <text class="lbl" x="284" y="92">text</text>
+  <path class="arr" d="M276,206 C312,206 306,120 340,120" marker-end="url(#a)"/>
+  <text class="lbl" x="280" y="226">audio</text>
+
+  <!-- graph → models -->
+  <path class="arr" d="M520,200 C620,180 820,190 924,212" marker-end="url(#a)"/>
+  <text class="lbl" x="760" y="186">clip → transcript</text>
+  <path class="arr sse" d="M696,264 C780,300 850,330 924,330" marker-start="url(#ap)" marker-end="url(#ap)"/>
+  <text class="lbl" x="800" y="296">tokens stream</text>
+
+  <!-- graph → SSE back to browser -->
+  <path class="arr sse" d="M340,330 L276,330" marker-end="url(#ap)"/>
+  <text class="lbl" x="284" y="322">SSE</text>
+
+  <!-- speak → ttsQueue -->
+  <path class="arr" d="M794,272 L794,420 L465,420 L465,440" marker-end="url(#a)"/>
+  <text class="lbl" x="700" y="414">queue reply text</text>
+
+  <!-- audio player ↔ GET tts -->
+  <path class="arr" d="M276,492 C310,492 306,548 340,548" marker-end="url(#a)"/>
+  <text class="lbl" x="282" y="484">GET</text>
+  <path class="arr mp3" d="M340,572 C300,572 304,516 276,516" marker-end="url(#ag)"/>
+  <text class="lbl" x="282" y="594">MP3</text>
+
+  <!-- GET tts ↔ stores -->
+  <path class="arr" d="M465,530 L465,494" marker-end="url(#a)"/>
+  <text class="lbl" x="472" y="516">take text</text>
+  <path class="arr mp3" d="M735,530 L735,494" marker-end="url(#ag)"/>
+  <text class="lbl" x="742" y="516">store MP3</text>
+
+  <!-- GET tts ↔ TTS model -->
+  <path class="arr" d="M860,546 L924,546" marker-end="url(#a)"/>
+  <text class="lbl" x="868" y="538">text</text>
+  <path class="arr mp3" d="M924,570 L860,570" marker-end="url(#ag)"/>
+  <text class="lbl" x="866" y="586">MP3</text>
+
+  <!-- read aloud → POST tts → ttsQueue -->
+  <path class="arr" d="M276,634 L340,634" marker-end="url(#a)"/>
+  <text class="lbl" x="284" y="626">text</text>
+  <path class="arr" d="M340,622 L326,622 L326,468 L340,468" marker-end="url(#a)"/>
+</svg>
+</div>
+<div class="legend">
+  <span style="--c:#8fd3ff">request / data</span>
+  <span style="--c:#ff5c8a">streamed text (tokens, SSE)</span>
+  <span style="--c:#ffd27a">streamed MP3 audio</span>
+  <span style="--c:#ffd27a">dashed box = in-memory store</span>
+</div>
+
+<section>
+  <h2>One voice turn</h2>
+  <div class="grid">
+    <div class="card"><div class="f">ui/app.ts</div><h3>1 · Record and send</h3><p>MediaRecorder captures the mic. The clip is base64-encoded and POSTed to <code>/api/chat</code> along with <code>threadId</code> and <code>voice</code>.</p></div>
+    <div class="card"><div class="f">graph.ts · transcribe</div><h3>2 · Speech → text</h3><p>The clip goes to OpenRouter <code>/audio/transcriptions</code>. The transcript becomes a <code>HumanMessage</code> and is sent to the browser as a <code>transcript</code> event.</p></div>
+    <div class="card"><div class="f">graph.ts · respond</div><h3>3 · Answer</h3><p><code>ChatOpenRouter</code> answers with the full history from <code>MemorySaver</code>. Each token is forwarded as an SSE <code>token</code> event as it arrives.</p></div>
+    <div class="card"><div class="f">graph.ts · speak</div><h3>4 · Queue speech</h3><p>If voice is on, the reply text goes into <code>ttsQueue</code> and only a URL (<code>/api/tts/:id</code>) is sent back as the <code>audio</code> event. No audio has been made yet.</p></div>
+    <div class="card"><div class="f">server.ts · GET /api/tts/:id</div><h3>5 · Text → speech</h3><p>When the <code>&lt;audio&gt;</code> element opens the URL, the server calls <code>/audio/speech</code> and pipes the MP3 bytes straight through, so playback starts right away. The result is cached for replays and downloads.</p></div>
+    <div class="card"><div class="f">.env</div><h3>Models</h3><p><code>STT_MODEL</code>, <code>CHAT_MODEL</code>, <code>TTS_MODEL</code> / <code>TTS_VOICE</code>. Choose a TTS model that supports your language (e.g. <code>elevenlabs/eleven-v3</code> for Hebrew).</p></div>
+  </div>
+</section>
+
+<footer>Lab 17 · See also <a href="flow.html">flow.html</a> for a step-by-step walk through one turn and the wire formats.</footer>
+</div>
+</body>
+</html>

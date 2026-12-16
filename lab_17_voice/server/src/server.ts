@@ -78,12 +78,26 @@ app.post("/api/chat", async (req, res) => {
 /** Finished MP3s (so replays / downloads don't pay for TTS twice) and in-flight generations. */
 const audioCache = new Map<string, Buffer | Promise<Buffer>>();
 
+function logAudioCache(op: string) {
+  const entries = [...audioCache.entries()].map(([key, value]) => {
+    if (Buffer.isBuffer(value)) {
+      const preview = value.subarray(0, 12).toString("hex");
+      return `${key.slice(0, 8)} → Buffer(${value.length}) ${preview}`;
+    }
+    return `${key.slice(0, 8)} → Promise`;
+  });
+  console.log(`[audioCache] ${op}  size=${audioCache.size}`);
+  console.log(`  keys: ${[...audioCache.keys()].map((k) => k.slice(0, 8)).join(", ") || "(empty)"}`);
+  console.log(`  values: ${entries.slice(0, 5).join(" | ") || "(empty)"}`);
+}
+
 app.get("/api/tts/:id", async (req, res) => {
   const id = req.params.id;
   res.setHeader("Content-Type", "audio/mpeg");
   if (req.query.download) res.setHeader("Content-Disposition", `attachment; filename="reply-${id.slice(0, 8)}.mp3"`);
 
   const cached = audioCache.get(id);
+  logAudioCache(`get ${id.slice(0, 8)} → ${cached ? "hit" : "miss"}`);
   if (cached) {
     try {
       res.end(await cached);
@@ -103,8 +117,12 @@ app.get("/api/tts/:id", async (req, res) => {
   let finish!: (b: Buffer) => void;
   let fail!: (e: unknown) => void;
   const done = new Promise<Buffer>((ok, ko) => ((finish = ok), (fail = ko)));
-  done.catch(() => audioCache.delete(id));
+  done.catch(() => {
+    audioCache.delete(id);
+    logAudioCache(`delete ${id.slice(0, 8)}`);
+  });
   audioCache.set(id, done);
+  logAudioCache(`set ${id.slice(0, 8)} Promise`);
 
   try {
     const upstream = await speak(text);
@@ -116,6 +134,7 @@ app.get("/api/tts/:id", async (req, res) => {
     }
     const mp3 = Buffer.concat(parts);
     audioCache.set(id, mp3);
+    logAudioCache(`set ${id.slice(0, 8)} Buffer(${mp3.length})`);
     ttsQueue.delete(id);
     finish(mp3);
     res.end();

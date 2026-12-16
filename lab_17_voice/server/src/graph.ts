@@ -71,8 +71,8 @@ export const graph = new StateGraph(State)
   .addNode("respond", respondNode)
   .addNode("speak", speakNode)
   .addConditionalEdges(START, (s) => (s.audio ? "transcribe" : "user_text"), ["transcribe", "user_text"])
-  .addEdge("transcribe", "respond")
+  .addEdge("transcribe", "respond") // stt 
   .addEdge("user_text", "respond")
   .addConditionalEdges("respond", (s) => (s.voice ? "speak" : END), ["speak", END])
-  .addEdge("speak", END)
+  .addEdge("speak", END) // tts
   .compile({ checkpointer: new MemorySaver() });
