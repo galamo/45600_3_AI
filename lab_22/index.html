@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 22 — Target System Architecture</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="page-header">
+    <h1>Lab 22 — City Complaints System</h1>
+    <p class="subtitle">Target Architecture: Core Components &amp; Connections</p>
+  </header>
+
+  <main class="diagram-wrapper">
+    <div id="diagram" class="diagram">
+      <svg id="arrows-layer" class="arrows-layer" aria-hidden="true">
+        <defs>
+          <marker id="arrow-end" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M 0 1 L 10 6 L 0 11 z" class="arrow-head" />
+          </marker>
+          <marker id="arrow-start" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M 10 1 L 0 6 L 10 11 z" class="arrow-head" />
+          </marker>
+          <marker id="arrow-end-active" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M 0 1 L 10 6 L 0 11 z" class="arrow-head active" />
+          </marker>
+          <marker id="arrow-start-active" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M 10 1 L 0 6 L 10 11 z" class="arrow-head active" />
+          </marker>
+        </defs>
+      </svg>
+
+      <!-- Column 1: Client UIs -->
+      <section class="column column-clients">
+        <article class="node node-ui" id="node-web-ui" data-node="web-ui">
+          <div class="node-badge">CLIENT UI 1</div>
+          <h2>City Management Web UI</h2>
+          <p class="node-role">Operator Dashboard</p>
+          <ul>
+            <li>View city information &amp; citizen complaints</li>
+            <li>Open / Close tickets</li>
+            <li>Browse citizen &amp; address records</li>
+          </ul>
+        </article>
+
+        <article class="node node-voice" id="node-voice-ui" data-node="voice-ui">
+          <div class="node-badge">CLIENT UI 2</div>
+          <h2>Voice Agent UI</h2>
+          <p class="node-role">Citizen Self-Service</p>
+          <ul>
+            <li><strong>Start Conversation</strong> button</li>
+            <li>Check <strong>New</strong> vs. <strong>Existing</strong> citizen</li>
+            <li>Existing: ask phone &rarr; list requests</li>
+            <li>New: collect details &rarr; return request #</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Column 2: Server -->
+      <section class="column column-server">
+        <article class="node node-server" id="node-server" data-node="server">
+          <div class="node-badge">BACKEND</div>
+          <h2>Server &amp; API</h2>
+          <p class="node-role">Controls All Operations</p>
+          <ul>
+            <li>Manage tickets (Create, List, Open / Close)</li>
+            <li>Lookup citizen requests by phone number</li>
+            <li>Validate &amp; save new citizen complaints</li>
+            <li>Return generated request number</li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Column 3: Database -->
+      <section class="column column-db">
+        <article class="node node-db" id="node-db" data-node="db">
+          <div class="node-badge">STORAGE</div>
+          <h2>Database (DB)</h2>
+          <p class="node-role">City &amp; Complaints Data</p>
+          <ul>
+            <li><strong>Citizens:</strong> ID, Name, Phone, Address (<code>BUILDING</code> / <code>PRIVATE_HOUSE</code>)</li>
+            <li><strong>Complaints / Tickets:</strong> Request #, Description, Status (Open / Closed)</li>
+          </ul>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="page-footer">
+    <span>Hover or click any component to highlight its connections.</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
