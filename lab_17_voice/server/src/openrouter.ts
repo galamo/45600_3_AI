@@ -11,7 +11,7 @@ export const config = {
   OPENROUTER_BASE_URL: process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1",
   CHAT_MODEL: process.env.CHAT_MODEL ?? "openai/gpt-4o-mini",
   STT_MODEL: process.env.STT_MODEL ?? "openai/gpt-4o-mini-transcribe",
-  TTS_MODEL: process.env.TTS_MODEL ?? "elevenlabs/eleven-flash-v2.5",
+  TTS_MODEL: process.env.TTS_MODEL ?? "elevenlabs/eleven-multilingual-v2",
   TTS_VOICE: process.env.TTS_VOICE ?? "sarah",
   EMBEDDING_MODEL: process.env.EMBEDDING_MODEL ?? "openai/text-embedding-3-small",
 };

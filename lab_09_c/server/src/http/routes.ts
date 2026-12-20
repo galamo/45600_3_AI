@@ -1,25 +1,43 @@
 /**
- * Route table. Rate limiting applies to the expensive (LLM) endpoints only.
+ * Route tables. Rate limiting applies to the expensive (LLM) endpoints only.
+ *   apiRouter()    → /api  (React client: JSON + SSE with trace/result events)
+ *   openaiRouter() → /v1   (OpenAI-compatible, for Open WebUI in webui-client/)
+ * Both share one rate limiter, so a client cannot double its budget by switching APIs.
  */
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
 import { getEnv } from "../config/env.js";
 import { getOwnerPool } from "../db/pools.js";
 import { GRAPH_DESCRIPTION } from "../graph/chat.graph.js";
 import { isMermaidMcpConfigured } from "../services/mermaid-mcp.service.js";
 import { chatJson, chatStream } from "./chat.controller.js";
+import { chatCompletions, listModels } from "./openai.controller.js";
 
-export function apiRouter(): Router {
+let sharedLimiter: RequestHandler | null = null;
+function llmRateLimiter(): RequestHandler {
   const env = getEnv();
-  const router = Router();
-
-  const llmLimiter = rateLimit({
+  sharedLimiter ??= rateLimit({
     windowMs: 60_000,
     limit: env.RATE_LIMIT_PER_MINUTE,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: `Too many requests — limit is ${env.RATE_LIMIT_PER_MINUTE} per minute.` },
   });
+  return sharedLimiter;
+}
+
+export function openaiRouter(): Router {
+  const router = Router();
+  router.get("/models", listModels);
+  router.post("/chat/completions", llmRateLimiter(), chatCompletions);
+  router.use((_req, res) => res.status(404).json({ error: { message: "Not found", type: "invalid_request_error" } }));
+  return router;
+}
+
+export function apiRouter(): Router {
+  const env = getEnv();
+  const router = Router();
+  const llmLimiter = llmRateLimiter();
 
   router.post("/chat", llmLimiter, chatJson);
   router.post("/chat/stream", llmLimiter, chatStream);

@@ -1,0 +1,49 @@
+# Open WebUI as a second client for the Lab 09 c API (the React client keeps working as before).
+#
+# The API runs on the host on its usual port, 3012 (`npm run dev` in ../server, or
+# `docker compose --profile app up -d` in ..). Open WebUI reaches it through host.docker.internal
+# and talks to its OpenAI-compatible routes: GET /v1/models and POST /v1/chat/completions.
+#
+#   cd lab_09_c/webui-client && docker compose up -d   → http://localhost:3009
+#
+# If you changed PORT in server/.env, start with the same value: API_PORT=<port> docker compose up -d
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: lab09c-open-webui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OPENWEBUI_PORT:-3009}:8080"
+    # Linux (plain Docker Engine) only: uncomment so host.docker.internal resolves.
+    # Leave it commented on Docker Desktop / Rancher Desktop.
+    # extra_hosts:
+    #   - "host.docker.internal:host-gateway"
+    environment:
+      # Settings come from this file on every start (not from the admin panel).
+      ENABLE_PERSISTENT_CONFIG: "false"
+      WEBUI_AUTH: "false"
+
+      # Chat: the only model is the Lab 09 c supervisor graph, on the API's own port.
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+      OPENAI_API_BASE_URL: http://host.docker.internal:${API_PORT:-3012}/v1
+      OPENAI_API_KEY: local # not checked by the API; Open WebUI requires a value
+      DEFAULT_MODELS: lab09c-agent
+
+      # Open WebUI sends background tasks (titles, tags, follow-ups, autocomplete) to the model too.
+      # Turned off so only your questions reach the agents (and the API's rate limit).
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+
+      # No voice mode: no speech settings point at the API, and the mic / read-aloud / call
+      # buttons are turned off for users.
+      USER_PERMISSIONS_CHAT_STT: "false"
+      USER_PERMISSIONS_CHAT_TTS: "false"
+      USER_PERMISSIONS_CHAT_CALL: "false"
+    volumes:
+      - open-webui:/app/backend/data
+
+volumes:
+  open-webui:

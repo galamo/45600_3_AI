@@ -4,7 +4,7 @@
  * Security middleware:
  *   helmet        — secure headers + a strict Content-Security-Policy for the built UI
  *   cors          — explicit origin allow-list (CORS_ORIGINS)
- *   json limit    — 64kb bodies
+ *   json limit    — 64kb bodies (/api); 1mb on /v1, where Open WebUI sends the whole chat each time
  *   rate limit    — on the LLM endpoints (see http/routes.ts)
  */
 import path from "node:path";
@@ -15,7 +15,7 @@ import helmet from "helmet";
 import { getEnv } from "./config/env.js";
 import { closePools } from "./db/pools.js";
 import { errorHandler, requestId } from "./http/middleware.js";
-import { apiRouter } from "./http/routes.js";
+import { apiRouter, openaiRouter } from "./http/routes.js";
 import { banner, color, logger, setLogLevel } from "./lib/logger.js";
 import { closeMermaidMcp } from "./services/mermaid-mcp.service.js";
 
@@ -44,8 +44,11 @@ app.use(
   })
 );
 app.use(cors({ origin: env.CORS_ORIGINS }));
-app.use(express.json({ limit: "64kb" }));
 
+// OpenAI-compatible API for Open WebUI (server-to-server from its container, so no CORS needed).
+app.use("/v1", express.json({ limit: "1mb" }), openaiRouter());
+
+app.use(express.json({ limit: "64kb" }));
 app.use("/api", apiRouter());
 
 // Built client (npm run build in client/ copies it to server/public).
@@ -61,7 +64,7 @@ app.use(
     },
   })
 );
-app.get(/^(?!\/api\/).*/, (_req, res, next) => {
+app.get(/^(?!\/(?:api|v1)\/).*/, (_req, res, next) => {
   res.setHeader("Cache-Control", "no-cache");
   res.sendFile(path.join(publicDir, "index.html"), (err) => err && next());
 });

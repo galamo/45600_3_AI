@@ -4,15 +4,18 @@
  *  GET  /api/tts/:id  → streams the reply as MP3 while OpenRouter generates it (cached after the first play)
  *  POST /api/tts      → { text } → { url } (the "read aloud" button on any message)
  *  static public/     → the chat UI
+ *  /v1/*             → OpenAI-compatible API used by the Open WebUI container
  */
 import express, { type Response } from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, speak } from "./openrouter.js";
 import { graph, queueSpeech, ttsQueue } from "./graph.js";
+import { registerOpenAI } from "./openai.js";
 
 const app = express();
 app.use(express.json({ limit: "25mb" })); // recorded audio arrives as base64 inside JSON
+registerOpenAI(app);
 app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
 
 /** MediaRecorder mime type → format name the transcription API expects. */
@@ -47,6 +50,8 @@ app.post("/api/chat", async (req, res) => {
         audioFormat: audio ? audioFormat(String(mimeType ?? "")) : null,
         voice: Boolean(voice),
         transcript: null,
+        englishText: null,
+        hebrewReply: null,
         audioUrl: null,
       },
       { configurable: { thread_id: threadId }, streamMode: ["updates", "messages"] },
@@ -54,9 +59,9 @@ app.post("/api/chat", async (req, res) => {
 
     for await (const [mode, chunk] of stream) {
       if (mode === "messages") {
-        // [AIMessageChunk, metadata] — one per LLM token, only from the "respond" node
+        // [AIMessageChunk, metadata] — one per LLM token, only from the "translate_out" node
         const [msg, meta] = chunk as [{ content: unknown }, { langgraph_node?: string }];
-        if (meta.langgraph_node === "respond" && typeof msg.content === "string" && msg.content) {
+        if (meta.langgraph_node === "translate_out" && typeof msg.content === "string" && msg.content) {
           sse(res, "token", msg.content);
         }
       } else {

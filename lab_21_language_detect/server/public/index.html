@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab 21 · Live language</title>
+  <style>
+    :root {
+      --hue: 250;
+      --accent: oklch(0.72 0.14 var(--hue));
+      --accent-soft: oklch(0.32 0.06 var(--hue));
+      --bg: oklch(0.17 0.015 var(--hue));
+      --panel: oklch(0.21 0.02 var(--hue));
+      --line: oklch(0.3 0.02 var(--hue));
+      --text: oklch(0.95 0.01 var(--hue));
+      --muted: oklch(0.7 0.02 var(--hue));
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Hebrew", "Noto Sans Arabic", sans-serif;
+      transition: background-color .6s ease;
+    }
+    header {
+      display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line);
+    }
+    header h1 { font-size: 15px; font-weight: 600; margin: 0; }
+    header .spacer { flex: 1; }
+    header a { color: var(--accent); text-decoration: none; font-size: 14px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #c44; transition: background .3s; }
+    .dot.on { background: #3c9; }
+    main { max-width: 980px; margin: 0 auto; padding: 28px 24px 48px; display: grid; gap: 20px; grid-template-columns: 1.4fr 1fr; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; transition: background-color .6s, border-color .6s; }
+    .label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+    [dir="rtl"] #changes { text-align: right; }
+
+    #hero { grid-column: 1 / -1; position: relative; overflow: hidden; padding: 32px; border-color: var(--accent-soft); }
+    #hero::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(700px 240px at 0% 0%, var(--accent-soft), transparent 70%);
+    }
+    [dir="rtl"] #hero::before { background: radial-gradient(700px 240px at 100% 0%, var(--accent-soft), transparent 70%); }
+    #hero > * { position: relative; }
+    #greeting { font-size: clamp(36px, 7vw, 64px); font-weight: 700; line-height: 1.1; margin: 4px 0 8px; color: var(--accent); }
+    #native { font-size: 22px; font-weight: 600; }
+    #meta { color: var(--muted); margin-top: 2px; }
+    .conf { margin-top: 18px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; max-width: 360px; }
+    .conf > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s ease; }
+    #status { position: absolute; top: 20px; inset-inline-end: 24px; font-size: 13px; color: var(--muted); }
+    #status.busy { color: var(--accent); }
+    .changed { animation: pop .7s ease; }
+    @keyframes pop {
+      0% { transform: translateY(8px) scale(.98); opacity: .2; }
+      60% { transform: translateY(0) scale(1.01); opacity: 1; }
+      100% { transform: none; }
+    }
+
+    .said { font-size: 17px; min-height: 26px; unicode-bidi: plaintext; }
+    .reply { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text); min-height: 24px; unicode-bidi: plaintext; }
+    .via { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .conf.none { visibility: hidden; }
+    .reply:empty::before, .said:empty::before { content: "—"; color: var(--muted); }
+
+    #changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 300px; overflow: auto; }
+    #changes li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+    #changes time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; min-width: 64px; }
+    #changes .to { color: var(--accent); font-weight: 600; }
+    #changes:empty::before { content: "No changes yet: record something in Open WebUI."; color: var(--muted); font-size: 14px; }
+
+    form { grid-column: 1 / -1; display: flex; gap: 10px; }
+    form input {
+      flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+      padding: 11px 14px; font: inherit; unicode-bidi: plaintext;
+    }
+    form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    form button { background: var(--accent); color: var(--bg); border: 0; border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="dot" id="dot" title="Socket connection"></span>
+    <h1>Lab 21 · Live language</h1>
+    <span class="spacer"></span>
+    <a href="http://localhost:3002" target="_blank" rel="noopener">Open WebUI ↗</a>
+  </header>
+
+  <main>
+    <section class="panel" id="hero" aria-live="polite">
+      <span id="status">waiting</span>
+      <p class="label">Current language</p>
+      <div id="greeting">…</div>
+      <div id="native">No language yet</div>
+      <div id="meta">Record a question in Open WebUI (microphone or call mode)</div>
+      <div class="conf" id="confWrap"><i id="conf"></i></div>
+    </section>
+
+    <section class="panel">
+      <p class="label">Last utterance</p>
+      <div class="said" id="said" dir="auto"></div>
+      <span class="via" id="via"></span>
+      <div class="reply" id="reply" dir="auto"></div>
+    </section>
+
+    <section class="panel">
+      <p class="label">Language changes</p>
+      <ol id="changes" dir="ltr"></ol>
+    </section>
+
+    <form id="try" autocomplete="off">
+      <input id="tryText" dir="auto" placeholder="Or type a sentence to test without a microphone, e.g. שלום, מה שלומך?" />
+      <button type="submit">Detect</button>
+    </form>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const hero = $("hero");
+    let currentCode = null;
+
+    /** A stable hue per language code, so each language gets its own color. */
+    function hueOf(code) {
+      let h = 0;
+      for (const ch of code) h = (h * 31 + ch.charCodeAt(0)) % 360;
+      return h;
+    }
+
+    function setStatus(text, busy) {
+      $("status").textContent = text;
+      $("status").classList.toggle("busy", !!busy);
+    }
+
+    /** Re-theme the whole page for a language: color, direction, lang attribute. */
+    function applyLanguage(lang, animate) {
+      if (!lang) return;
+      currentCode = lang.code;
+      document.documentElement.style.setProperty("--hue", hueOf(lang.code));
+      document.documentElement.lang = lang.code;
+      document.documentElement.dir = lang.dir;
+      $("greeting").textContent = lang.greeting;
+      $("native").textContent = lang.nativeName;
+      const via = lang.source === "scribe" ? "detected from audio by elevenlabs/scribe-v2" : "detected by LLM (typed text)";
+      $("meta").textContent = `${lang.name} · ${lang.code} · ${lang.dir.toUpperCase()} · ${via}`;
+      $("confWrap").classList.toggle("none", lang.confidence == null);
+      $("conf").style.width = `${Math.round((lang.confidence ?? 0) * 100)}%`;
+      document.title = `${lang.nativeName} · Lab 21`;
+      if (animate) {
+        hero.classList.remove("changed");
+        void hero.offsetWidth; // restart the animation
+        hero.classList.add("changed");
+      }
+    }
+
+    const socket = io();
+    socket.on("connect", () => $("dot").classList.add("on"));
+    socket.on("disconnect", () => { $("dot").classList.remove("on"); setStatus("disconnected"); });
+
+    socket.on("state", ({ language }) => { applyLanguage(language, false); setStatus(language ? "ready" : "waiting"); });
+
+    socket.on("transcript", ({ text, languageCode, confidence, model }) => {
+      $("said").textContent = text;
+      $("reply").textContent = "";
+      const pct = confidence == null ? "" : ` (${Math.round(confidence * 100)}%)`;
+      $("via").textContent = languageCode ? `${model} · heard ${languageCode}${pct}` : `${model} · no language from audio`;
+      setStatus("heard you…", true);
+    });
+
+    socket.on("detecting", ({ text, source }) => {
+      $("said").textContent = text;
+      $("reply").textContent = "";
+      if (source === "llm") $("via").textContent = "typed text · LLM detection";
+      setStatus("detecting…", true);
+    });
+
+    // Every run: keep confidence fresh even when the language stays the same.
+    socket.on("detected", ({ language }) => {
+      if (language.code === "und") { setStatus("could not tell the language"); return; }
+      if (language.code === currentCode) applyLanguage(language, false);
+    });
+
+    // Only when the language changes: re-theme with an animation and log the switch.
+    socket.on("language_changed", ({ from, to }) => {
+      if (to.code !== currentCode) applyLanguage(to, true);
+      const li = document.createElement("li");
+      const time = document.createElement("time");
+      time.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const fromEl = document.createElement("span");
+      fromEl.textContent = from ? `${from.name} →` : "start →";
+      const toEl = document.createElement("span");
+      toEl.className = "to";
+      toEl.textContent = to.nativeName && to.nativeName !== to.name ? `${to.name} (${to.nativeName})` : to.name;
+      li.append(time, fromEl, toEl);
+      $("changes").prepend(li);
+    });
+
+    socket.on("token", ({ token }) => { $("reply").textContent += token; setStatus("answering…", true); });
+    socket.on("done", () => setStatus("ready"));
+
+    // Test box: same agent and same events, without Open WebUI.
+    $("try").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = $("tryText").value.trim();
+      if (!text) return;
+      $("tryText").value = "";
+      const res = await fetch("/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-chat-id": "monitor" },
+        body: JSON.stringify({ model: "lab21-language-detector", messages: [{ role: "user", content: text }] }),
+      });
+      if (!res.ok) setStatus(`error ${res.status}`);
+    });
+  </script>
+</body>
+</html>

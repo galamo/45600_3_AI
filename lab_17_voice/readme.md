@@ -20,6 +20,26 @@ npm run dev                  # http://localhost:3017
 
 Open http://localhost:3017 and allow microphone access. Tap the mic to start recording and tap again to send.
 
+## Open WebUI client
+
+Open WebUI is the Docker chat client. It calls the same server over the OpenAI API, so a typed message still runs the pricing graph, and the microphone and read-aloud buttons use this server's speech-to-text and text-to-speech.
+
+Start the Node server first (`npm run dev` in `server/`), then:
+
+```bash
+cd lab_17_voice
+docker compose up -d open-webui
+```
+
+Open http://localhost:3000. The model list has `lab17-pricing`. Use the microphone to dictate a question, and the speaker control on a reply to hear it. Voice is handled by Open WebUI calling `POST /v1/audio/transcriptions` and `POST /v1/audio/speech`; the graph itself answers in text.
+
+| Route | What Open WebUI sends | What runs |
+|---|---|---|
+| `GET /v1/models` | model discovery | returns `lab17-pricing` |
+| `POST /v1/chat/completions` | the conversation, streamed | pricing graph (`retrieve` → `respond`) |
+| `POST /v1/audio/transcriptions` | multipart audio file | OpenRouter speech-to-text |
+| `POST /v1/audio/speech` | `{ input }` | OpenRouter text-to-speech |
+
 Re-run `npm run ingest` after editing the pricing file or changing `EMBEDDING_MODEL`. This replaces the existing entries without creating duplicates. PostgreSQL uses port `5435` by default; if you set `PG_PORT` for Compose, update the port in `server/.env`'s `DATABASE_URL` too.
 
 ## Models (`.env`)
@@ -59,7 +79,7 @@ START ─┬─ audio? ─► transcribe ─┐
 
 ```
 lab_17_voice/
-  compose.yaml         local PostgreSQL database
+  compose.yaml         PostgreSQL and the Open WebUI client
   db/init.sql          pgvector schema
   architecture.html    architecture diagram
   flow.html            explainer page

@@ -1,27 +1,296 @@
 <!DOCTYPE html>
-<html>
-<head><title>FAQ &amp; Documentation</title></head>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FAQ &amp; Documentation</title>
+</head>
 <body>
+
 <h1>FAQ and general documentation</h1>
 
 <section>
-<h2>What is SSO?</h2>
-<p>Single Sign-On (SSO) lets users log in once and access multiple applications without entering credentials again. Our system uses a central identity provider.</p>
+    <h2>What is SSO?</h2>
+    <p>Single Sign-On (SSO) lets users log in once and access multiple applications without entering credentials again. Our system uses a central identity provider.</p>
 </section>
 
 <section>
-<h2>How does login work?</h2>
-<p>Users authenticate via the identity provider. After success, they receive a session token. Permissions are loaded from the users and permissions tables and cached for the session.</p>
+    <h2>How does login work?</h2>
+    <p>Users authenticate via the identity provider. After success, they receive a session token. Permissions are loaded from the users and permissions tables and cached for the session.</p>
 </section>
 
 <section>
-<h2>Project guidelines</h2>
-<p>Use read-only database access for reporting. Only SELECT queries are allowed. For documentation questions, refer to this FAQ and the schema documentation.</p>
+    <h2>Project guidelines</h2>
+    <p>Use read-only database access for reporting. Only SELECT queries are allowed. For documentation questions, refer to this FAQ and the schema documentation.</p>
 </section>
 
 <section>
-<h2>What are permissions?</h2>
-<p>Permissions are named access rights (e.g. "admin", "view_reports"). They are linked to users via the users_permissions table. The audit_login table records login events.</p>
+    <h2>What are permissions?</h2>
+    <p>Permissions are named access rights (e.g. "admin", "view_reports"). They are linked to users via the users_permissions table. The audit_login table records login events.</p>
 </section>
+
+<!-- OAuth 2.0 Fundamentals -->
+
+<section>
+    <h2>What is OAuth 2.0?</h2>
+    <p>OAuth 2.0 is an authorization framework that allows applications to access protected resources without sharing user passwords.</p>
+</section>
+
+<section>
+    <h2>What is the purpose of OAuth 2.0?</h2>
+    <p>Its purpose is to provide secure and limited access to protected resources.</p>
+</section>
+
+<section>
+    <h2>Is OAuth 2.0 an authentication protocol?</h2>
+    <p>No. OAuth 2.0 handles authorization. OpenID Connect adds authentication capabilities.</p>
+</section>
+
+<section>
+    <h2>What is authentication?</h2>
+    <p>Authentication verifies the identity of a user or application.</p>
+</section>
+
+<section>
+    <h2>What is authorization?</h2>
+    <p>Authorization determines which resources and actions a user or application can access.</p>
+</section>
+
+<section>
+    <h2>What is a resource owner?</h2>
+    <p>A resource owner is an entity that can grant access to protected resources, usually a user.</p>
+</section>
+
+<section>
+    <h2>What is an OAuth client?</h2>
+    <p>An OAuth client is an application that requests access to protected resources.</p>
+</section>
+
+<section>
+    <h2>What is an authorization server?</h2>
+    <p>An authorization server issues access tokens after validating authorization requests.</p>
+</section>
+
+<section>
+    <h2>What is a resource server?</h2>
+    <p>A resource server hosts protected resources and validates access tokens.</p>
+</section>
+
+<section>
+    <h2>What is an identity provider?</h2>
+    <p>An identity provider manages user identities and performs authentication.</p>
+</section>
+
+<!-- Tokens -->
+
+<section>
+    <h2>What is an access token?</h2>
+    <p>An access token is a credential used to access protected resources.</p>
+</section>
+
+<section>
+    <h2>What is a refresh token?</h2>
+    <p>A refresh token allows an application to obtain a new access token without requiring the user to log in again.</p>
+</section>
+
+<section>
+    <h2>What is an ID token?</h2>
+    <p>An ID token contains information about an authenticated user. It is defined by OpenID Connect.</p>
+</section>
+
+<section>
+    <h2>What is a bearer token?</h2>
+    <p>A bearer token allows whoever possesses it to access resources within its granted permissions.</p>
+</section>
+
+<section>
+    <h2>What is a JWT?</h2>
+    <p>JSON Web Token (JWT) is a compact format for representing claims between systems.</p>
+</section>
+
+<section>
+    <h2>Are all access tokens JWTs?</h2>
+    <p>No. Access tokens can be JWTs or opaque strings.</p>
+</section>
+
+<section>
+    <h2>What is an opaque token?</h2>
+    <p>An opaque token is a token whose contents cannot be interpreted directly by the client.</p>
+</section>
+
+<section>
+    <h2>What is token expiration?</h2>
+    <p>Token expiration defines when a token is no longer valid.</p>
+</section>
+
+<section>
+    <h2>What happens when an access token expires?</h2>
+    <p>The application must obtain a new access token before accessing protected resources.</p>
+</section>
+
+<section>
+    <h2>What is token revocation?</h2>
+    <p>Token revocation invalidates a token before its normal expiration time.</p>
+</section>
+
+<!-- OAuth Flows -->
+
+<section>
+    <h2>What is an OAuth grant type?</h2>
+    <p>A grant type defines how an application obtains an access token.</p>
+</section>
+
+<section>
+    <h2>What is the authorization code flow?</h2>
+    <p>It is a flow where an application exchanges an authorization code for an access token.</p>
+</section>
+
+<section>
+    <h2>What is an authorization code?</h2>
+    <p>An authorization code is a temporary credential exchanged for tokens.</p>
+</section>
+
+<section>
+    <h2>What is the client credentials flow?</h2>
+    <p>It allows an application to obtain an access token using its own credentials without a user.</p>
+</section>
+
+<section>
+    <h2>What is the refresh token grant?</h2>
+    <p>It allows an application to exchange a refresh token for a new access token.</p>
+</section>
+
+<section>
+    <h2>What is the implicit flow?</h2>
+    <p>It is an older flow that returns access tokens directly through the browser. It is no longer recommended.</p>
+</section>
+
+<section>
+    <h2>What is the password grant?</h2>
+    <p>It is a legacy flow that requires applications to collect user credentials. It should not be used.</p>
+</section>
+
+<section>
+    <h2>What is the device authorization flow?</h2>
+    <p>It allows devices with limited input capabilities to obtain authorization using another device.</p>
+</section>
+
+<section>
+    <h2>What is PKCE?</h2>
+    <p>Proof Key for Code Exchange (PKCE) protects authorization code flows against code interception attacks.</p>
+</section>
+
+<section>
+    <h2>What is a code verifier?</h2>
+    <p>A code verifier is a random secret generated by the client during a PKCE flow.</p>
+</section>
+
+<section>
+    <h2>What is a code challenge?</h2>
+    <p>A code challenge is derived from the code verifier and sent during the authorization request.</p>
+</section>
+
+<!-- Client Configuration -->
+
+<section>
+    <h2>What is a client ID?</h2>
+    <p>A client ID is a public identifier assigned to an OAuth application.</p>
+</section>
+
+<section>
+    <h2>What is a client secret?</h2>
+    <p>A client secret is a confidential credential used to authenticate an OAuth client.</p>
+</section>
+
+<section>
+    <h2>What is a public client?</h2>
+    <p>A public client is an application that cannot securely store confidential credentials.</p>
+</section>
+
+<section>
+    <h2>What is a confidential client?</h2>
+    <p>A confidential client is an application that can securely store and protect its credentials.</p>
+</section>
+
+<section>
+    <h2>What is a redirect URI?</h2>
+    <p>A redirect URI is a registered address where the authorization server sends its authorization response.</p>
+</section>
+
+<section>
+    <h2>What is an OAuth scope?</h2>
+    <p>A scope defines the level or type of access requested by an application.</p>
+</section>
+
+<section>
+    <h2>Can an application request multiple scopes?</h2>
+    <p>Yes. An application can request multiple scopes in a single authorization request.</p>
+</section>
+
+<!-- OAuth Endpoints -->
+
+<section>
+    <h2>What is the authorization endpoint?</h2>
+    <p>The authorization endpoint is where a client initiates an authorization request.</p>
+</section>
+
+<section>
+    <h2>What is the token endpoint?</h2>
+    <p>The token endpoint is where clients request or refresh access tokens.</p>
+</section>
+
+<section>
+    <h2>What is the introspection endpoint?</h2>
+    <p>The introspection endpoint provides information about a token, including whether it is active.</p>
+</section>
+
+<section>
+    <h2>What is the revocation endpoint?</h2>
+    <p>The revocation endpoint allows clients to request token invalidation.</p>
+</section>
+
+<!-- Security -->
+
+<section>
+    <h2>What is the state parameter?</h2>
+    <p>The state parameter helps link authorization requests to their responses and can protect against CSRF attacks.</p>
+</section>
+
+<section>
+    <h2>Why should OAuth use HTTPS?</h2>
+    <p>HTTPS protects tokens and credentials from interception during communication.</p>
+</section>
+
+<section>
+    <h2>Should access tokens be stored in logs?</h2>
+    <p>No. Access tokens are sensitive credentials and should never be exposed in logs.</p>
+</section>
+
+<section>
+    <h2>Should client secrets be stored in frontend code?</h2>
+    <p>No. Frontend code is accessible to users and cannot securely protect client secrets.</p>
+</section>
+
+<section>
+    <h2>What is refresh token rotation?</h2>
+    <p>Refresh token rotation issues a new refresh token when the previous one is used and invalidates the old token.</p>
+</section>
+
+<!-- OpenID Connect -->
+
+<section>
+    <h2>What is OpenID Connect?</h2>
+    <p>OpenID Connect is an authentication layer built on top of OAuth 2.0.</p>
+</section>
+
+<section>
+    <h2>What is the UserInfo endpoint?</h2>
+    <p>The UserInfo endpoint returns claims about an authenticated user in OpenID Connect.</p>
+</section>
+
+<section>
+    <h2>What is JWKS?</h2>
+    <p>JSON Web Key Set (JWKS) is a collection of cryptographic keys commonly used to verify token signatures.</p>
+</section>
+
 </body>
 </html>

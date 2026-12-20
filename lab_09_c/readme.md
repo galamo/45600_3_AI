@@ -68,6 +68,8 @@ The deterministic part of the graph is also in [`langgraph-flow.mmd`](langgraph-
 lab_09_c/
   schema.sql · data.sql        app tables + seed data (same as 09 b)
   docker-compose.yml           Postgres+pgvector :5432, pgAdmin :5050, optional `app` profile
+  webui-client/
+    docker-compose.yml         Open WebUI :3009, a second client wired to the API's /v1 routes
   Dockerfile                   production image (client + server, non-root)
   langgraph-flow.mmd
   server/
@@ -85,7 +87,7 @@ lab_09_c/
       guardrails/    ← input-guard, sql-guard, output-guard (pure, unit-tested)
       graph/         ← chat.graph.ts (LangGraph)
       db/            ← pools (owner vs agent role), pgvector store, access-policy.ts
-      http/          ← routes, controller (JSON + SSE), zod schemas, error handling
+      http/          ← routes, controller (JSON + SSE), OpenAI-compatible controller (/v1), zod schemas, error handling
       config/env.ts  ← zod-validated env, fails fast
       server.ts      ← exports `app`; listens only when run directly
     scripts/         ← db-init, index-schema, index-docs (idempotent)
@@ -178,6 +180,13 @@ cd labs/lab_09_c
 docker compose --profile app up -d --build   # http://localhost:3012
 ```
 
+**Open WebUI as a second client (optional):** with the API running on 3012 by any of the ways above:
+```bash
+cd labs/lab_09_c/webui-client
+docker compose up -d          # http://localhost:3009 (no login, `lab09c-agent` selected)
+```
+See [Open WebUI client](#open-webui-client-webui-client) below.
+
 ### 5. Test
 ```bash
 cd server
@@ -221,11 +230,39 @@ Same body. Responds with Server-Sent Events:
 - `event: result` — the final `ChatResponse` (same shape as above)
 - `event: error` — `{ requestId, message }`
 
+### OpenAI-compatible routes (`/v1`, used by Open WebUI)
+These run the same graph as `/api/chat` through the same `execute()` function, so they get the same guardrails, trace logging, timeout and rate limit. The rate limit is shared with `/api/chat*`. The `/api` routes did not change.
+
+| Route | Purpose |
+|---|---|
+| `GET /v1/models` | lists one model, `lab09c-agent` |
+| `POST /v1/chat/completions` | OpenAI chat body. The last user message becomes `message` and earlier user/assistant turns become `history`; `system` messages are ignored. With `stream: true`, trace events stream as `reasoning_content` (Open WebUI shows them in its "Thinking" section), then the answer arrives as `content`. Without it, the response is one `chat.completion`. Successful SQL is added below the answer in a collapsed `<details>`, followed by the doc sources. |
+
+```bash
+curl -N localhost:3012/v1/chat/completions -H 'content-type: application/json' \
+  -d '{"model":"lab09c-agent","stream":true,"messages":[{"role":"user","content":"How many active users exist in the system?"}]}'
+```
+The JSON body limit is 1 MB on `/v1`, because Open WebUI sends the whole conversation each time. `/api` keeps 64 KB.
+
 ### `GET /api/health`
 `{ "ok": true, "db": true, "mermaidMcp": true }` (`503` if the DB is down).
 
 ### `GET /api/meta`
 Agents, their tools, models and limits (used by the UI sidebar). Contains no secrets.
+
+---
+
+## Open WebUI client (`webui-client/`)
+
+`webui-client/docker-compose.yml` runs only the Open WebUI container. It points `OPENAI_API_BASE_URL` at `http://host.docker.internal:${API_PORT:-3012}/v1`, the API's normal port. That works with `npm run dev` and with the `app` profile container, because both publish 3012 on the host. The React client on 5185 and 3012 keeps working at the same time.
+
+- **Voice mode is not supported.** No speech settings point at the API, and the STT, TTS and call permissions are off.
+- Title, tag, follow-up and autocomplete generation are off, so Open WebUI's background tasks don't run the agents or use up the rate limit.
+- `ENABLE_PERSISTENT_CONFIG: "false"`: settings come from the compose file on every start.
+- If you changed `PORT` in `server/.env`, run `API_PORT=<port> docker compose up -d`. If 3009 is taken, run `OPENWEBUI_PORT=<port> docker compose up -d`.
+- **Linux with plain Docker Engine:** uncomment `extra_hosts` in the compose file.
+- **No model listed:** check the API from inside the container with `docker compose exec open-webui curl -s http://host.docker.internal:3012/v1/models`.
+- **Reset chats and settings:** `docker compose down -v`.
 
 ---
 

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab 19 — Ticket Voice Agent</title>
+  <style>
+    :root {
+      --bg: #f6f6f4; --panel: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+      --user: #1f5f8b; --user-ink: #fff; --accent: #1f5f8b; --rec: #c2410c; --ok: #15803d;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #141413; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a9a93; --line: #2e2e2b;
+              --user: #2c6e9b; --user-ink: #fff; --accent: #5ea3d0; --rec: #f97316; --ok: #4ade80; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+           font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+    header h1 { font-size: 16px; margin: 0; flex: 1; min-width: 180px; }
+    header label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; cursor: pointer; }
+    .mcp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+                border: 1px solid var(--line); font-size: 12px; color: var(--muted); background: var(--bg); }
+    .mcp-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .mcp-pill.ok .dot { background: var(--ok); }
+    .mcp-pill.err .dot { background: var(--rec); }
+    #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; width: 100%; margin: 0 auto; }
+    .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: var(--user); color: var(--user-ink); border-color: transparent; }
+    .msg.error { border-color: var(--rec); }
+    .tools { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tools:not(:empty) { margin-bottom: 6px; }
+    .tool-badge { font: 11px/1.4 ui-monospace, monospace; padding: 2px 7px; border-radius: 999px;
+                  background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+    .text.typing:empty::after { content: "…"; color: var(--muted); }
+    .extras { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .extras:not(:empty) { margin-top: 8px; }
+    .extras audio { height: 34px; max-width: 260px; }
+    .msg.user .dl { color: var(--user-ink); }
+    .dl { font-size: 13px; color: var(--accent); }
+    #status { min-height: 20px; padding: 0 16px; font: 12px/20px ui-monospace, monospace; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+    footer { display: flex; gap: 8px; padding: 10px 16px 16px; max-width: 760px; width: 100%; margin: 0 auto; }
+    textarea { flex: 1; resize: none; height: 44px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line);
+               background: var(--panel); color: var(--ink); font: inherit; }
+    button { height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button.ghost { height: 30px; padding: 0 10px; background: transparent; color: var(--accent); border: 1px solid var(--line); font-size: 13px; }
+    header button.ghost { height: 32px; }
+    #mic { width: 44px; padding: 0; display: grid; place-items: center; }
+    #mic.rec { background: var(--rec); animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: .65; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ticket Voice Agent</h1>
+    <span id="mcp-status" class="mcp-pill" title="Checking Lab 9 MCP connection…">
+      <span class="dot"></span>
+      <span class="label">MCP: checking…</span>
+    </span>
+    <label><input type="checkbox" id="voice" checked /> Voice replies</label>
+    <button class="ghost" id="export" title="Download conversation as Markdown">Export</button>
+    <button class="ghost" id="new">New</button>
+  </header>
+
+  <div id="log" aria-live="polite"></div>
+  <div id="status"></div>
+
+  <footer>
+    <button id="mic" aria-label="Record" title="Tap to record, tap again to send">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </svg>
+    </button>
+    <textarea id="input" placeholder="Ask about tickets, or tap the mic…" rows="1"></textarea>
+    <button id="send">Send</button>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

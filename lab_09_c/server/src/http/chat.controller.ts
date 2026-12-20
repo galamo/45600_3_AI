@@ -21,7 +21,7 @@ function parseBody(req: Request) {
   return parsed.data;
 }
 
-function buildAbort(res: Response): { controller: AbortController; dispose: () => void } {
+export function buildAbort(res: Response): { controller: AbortController; dispose: () => void } {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error("Request timed out")), getEnv().REQUEST_TIMEOUT_MS);
   const onClose = () => {
@@ -31,7 +31,7 @@ function buildAbort(res: Response): { controller: AbortController; dispose: () =
   return { controller, dispose: () => { clearTimeout(timer); res.off("close", onClose); } };
 }
 
-async function execute(ctx: RequestContext, message: string, history: Parameters<typeof runChat>[1]): Promise<ChatResponse> {
+export async function execute(ctx: RequestContext, message: string, history: Parameters<typeof runChat>[1]): Promise<ChatResponse> {
   return runWithContext(ctx, async () => {
     const shortId = ctx.requestId.slice(0, 8);
     banner(`NEW REQUEST ${shortId}`, [

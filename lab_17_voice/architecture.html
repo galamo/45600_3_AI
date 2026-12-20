@@ -28,6 +28,7 @@ svg.arch text{font-family:"Hanken Grotesk",sans-serif;fill:#fff}
 .box.store rect{stroke:var(--gold);stroke-dasharray:5 3}
 .box .t{font-size:14px;font-weight:600}
 .box .s{font-size:10.5px;fill:var(--muted)!important;font-family:"JetBrains Mono",monospace}
+.box .ms{font-size:10px;font-weight:600;fill:var(--gold)!important;font-family:"JetBrains Mono",monospace}
 .group{fill:none;stroke:var(--pink);stroke-width:1;stroke-dasharray:6 4;opacity:.7}
 .glbl{font-size:12px;font-weight:700;fill:var(--pink)!important}
 .arr{stroke:var(--sky);stroke-width:1.6;fill:none}
@@ -36,6 +37,16 @@ svg.arch text{font-family:"Hanken Grotesk",sans-serif;fill:#fff}
 .lbl{font-size:11px;fill:var(--muted)!important}
 .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px;color:var(--muted);font-size:14px}
 .legend span::before{content:"";display:inline-block;width:22px;height:3px;margin-right:8px;vertical-align:middle;background:var(--c)}
+.timings-chain{background:var(--band);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace;color:var(--ink);overflow-x:auto;white-space:nowrap;margin:0 0 16px}
+.timings-chain .ms-val{color:var(--gold);font-weight:600}
+.timings-chain .sep{color:var(--muted);margin:0 4px}
+.timings-bar{display:flex;height:28px;border-radius:8px;overflow:hidden;background:var(--band2);border:1px solid var(--line);margin-bottom:14px}
+.timings-bar .seg{display:flex;align-items:center;justify-content:center;font:11px "JetBrains Mono",monospace;color:#0a2540;font-weight:600;white-space:nowrap;overflow:hidden;padding:0 4px}
+.timings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tcard{background:var(--band);border-radius:10px;padding:12px 14px;border-left:3px solid var(--c,var(--sky))}
+.tcard .n{font:600 13px "JetBrains Mono",monospace;color:var(--ink)}
+.tcard .d{font:700 18px "JetBrains Mono",monospace;color:var(--gold);margin:2px 0}
+.tcard .c{font:12px "JetBrains Mono",monospace;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
 .card{background:var(--band);border-radius:12px;padding:16px}
 .card h3{margin:0 0 4px;font-size:16px}
@@ -80,20 +91,24 @@ a{color:var(--sky)}
 
   <!-- LangGraph group -->
   <rect class="group" x="340" y="150" width="520" height="250" rx="10"/>
-  <text class="glbl" x="354" y="170">LangGraph · src/graph.ts</text>
-  <g class="box node"><rect x="360" y="186" width="145" height="50"/><text class="t" x="372" y="207">transcribe</text><text class="s" x="372" y="225">audio → text</text></g>
-  <g class="box node"><rect x="360" y="256" width="145" height="50"/><text class="t" x="372" y="277">user_text</text><text class="s" x="372" y="295">typed question</text></g>
-  <g class="box node"><rect x="538" y="222" width="96" height="50"/><text class="t" x="548" y="243">retrieve</text><text class="s" x="548" y="261">find prices</text></g>
-  <g class="box node"><rect x="659" y="222" width="106" height="50"/><text class="t" x="669" y="243">respond</text><text class="s" x="669" y="261">stream answer</text></g>
-  <g class="box node"><rect x="785" y="222" width="60" height="50"/><text class="t" x="792" y="243">speak</text><text class="s" x="792" y="261">TTS URL</text></g>
-  <g class="box store"><rect x="360" y="330" width="165" height="50"/><text class="t" x="372" y="351">MemorySaver</text><text class="s" x="372" y="369">history by thread ID</text></g>
-  <g class="box"><rect x="538" y="330" width="157" height="50"/><text class="t" x="548" y="351">PostgreSQL</text><text class="s" x="548" y="369">pgvector pricing index</text></g>
-  <path class="arr" d="M505,211 L538,238" marker-end="url(#a)"/>
-  <path class="arr" d="M505,281 L538,258" marker-end="url(#a)"/>
-  <path class="arr" d="M586,272 L586,330" marker-start="url(#a)" marker-end="url(#a)"/>
-  <path class="arr" d="M634,247 L659,247" marker-end="url(#a)"/>
-  <path class="arr" d="M765,247 L785,247" marker-end="url(#a)"/>
-  <text class="lbl" x="765" y="214">voice?</text>
+  <text class="glbl" x="354" y="170">LangGraph · src/graph.ts (total 6242ms)</text>
+  <g class="box node"><rect x="354" y="182" width="106" height="54"/><text class="t" x="364" y="201">transcribe</text><text class="s" x="364" y="216">audio → text</text><text class="ms" x="364" y="230">1950ms</text></g>
+  <g class="box node"><rect x="354" y="256" width="106" height="54"/><text class="t" x="364" y="277">user_text</text><text class="s" x="364" y="295">typed input</text></g>
+  <g class="box node"><rect x="482" y="182" width="108" height="54"/><text class="t" x="492" y="201">translate_in</text><text class="s" x="492" y="216">to English</text><text class="ms" x="492" y="230">3044ms</text></g>
+  <g class="box node"><rect x="612" y="182" width="102" height="54"/><text class="t" x="622" y="201">retrieve</text><text class="s" x="622" y="216">find prices</text><text class="ms" x="622" y="230">4004ms</text></g>
+  <g class="box node"><rect x="736" y="182" width="110" height="54"/><text class="t" x="746" y="201">respond</text><text class="s" x="746" y="216">stream answer</text><text class="ms" x="746" y="230">5068ms</text></g>
+  <g class="box node"><rect x="736" y="256" width="110" height="54"/><text class="t" x="746" y="275">translate_out</text><text class="s" x="746" y="290">to Hebrew</text><text class="ms" x="746" y="304">6238ms</text></g>
+  <g class="box node"><rect x="736" y="330" width="110" height="54"/><text class="t" x="746" y="349">speak</text><text class="s" x="746" y="364">TTS URL</text><text class="ms" x="746" y="378">6242ms</text></g>
+  <g class="box store"><rect x="354" y="330" width="165" height="54"/><text class="t" x="366" y="352">MemorySaver</text><text class="s" x="366" y="370">history by thread ID</text></g>
+  <g class="box"><rect x="612" y="256" width="102" height="54"/><text class="t" x="622" y="277">PostgreSQL</text><text class="s" x="622" y="295">pgvector</text></g>
+  <path class="arr" d="M460,209 L482,209" marker-end="url(#a)"/>
+  <path class="arr" d="M460,283 L482,224" marker-end="url(#a)"/>
+  <path class="arr" d="M590,209 L612,209" marker-end="url(#a)"/>
+  <path class="arr" d="M663,236 L663,256" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="arr" d="M714,209 L736,209" marker-end="url(#a)"/>
+  <path class="arr" d="M791,236 L791,256" marker-end="url(#a)"/>
+  <path class="arr" d="M791,310 L791,330" marker-end="url(#a)"/>
+  <text class="lbl" x="800" y="324">voice?</text>
   <path class="arr" d="M600,130 L600,150" marker-end="url(#a)"/>
 
   <!-- server: stores -->
@@ -117,18 +132,18 @@ a{color:var(--sky)}
   <text class="lbl" x="280" y="226">audio</text>
 
   <!-- graph → models -->
-  <path class="arr" d="M505,200 C620,180 820,190 924,212" marker-end="url(#a)"/>
-  <text class="lbl" x="760" y="186">clip → transcript</text>
-  <path class="arr sse" d="M765,266 C780,300 850,330 924,330" marker-start="url(#ap)" marker-end="url(#ap)"/>
-  <text class="lbl" x="800" y="296">tokens stream</text>
+  <path class="arr" d="M407,182 C520,158 820,170 924,212" marker-end="url(#a)"/>
+  <text class="lbl" x="760" y="168">clip → transcript</text>
+  <path class="arr sse" d="M846,214 C885,214 885,330 924,330" marker-start="url(#ap)" marker-end="url(#ap)"/>
+  <text class="lbl" x="854" y="296">tokens</text>
 
   <!-- graph → SSE back to browser -->
   <path class="arr sse" d="M340,330 L276,330" marker-end="url(#ap)"/>
   <text class="lbl" x="284" y="322">SSE</text>
 
   <!-- speak → ttsQueue -->
-  <path class="arr" d="M815,272 L815,420 L465,420 L465,440" marker-end="url(#a)"/>
-  <text class="lbl" x="700" y="414">queue reply text</text>
+  <path class="arr" d="M791,384 L791,420 L465,420 L465,440" marker-end="url(#a)"/>
+  <text class="lbl" x="676" y="414">queue reply text</text>
 
   <!-- audio player ↔ GET tts -->
   <path class="arr" d="M276,492 C310,492 306,548 340,548" marker-end="url(#a)"/>
@@ -160,6 +175,35 @@ a{color:var(--sky)}
   <span style="--c:#ffd27a">streamed MP3 audio</span>
   <span style="--c:#ffd27a">dashed box = in-memory store</span>
 </div>
+
+<section>
+  <h2>Output timings</h2>
+  <p class="timings-chain">
+    transcribe <span class="ms-val">1950ms</span><span class="sep">→</span>
+    translate_in <span class="ms-val">3044ms</span><span class="sep">→</span>
+    retrieve <span class="ms-val">4004ms</span><span class="sep">→</span>
+    respond <span class="ms-val">5068ms</span><span class="sep">→</span>
+    translate_out <span class="ms-val">6238ms</span><span class="sep">→</span>
+    speak <span class="ms-val">6242ms</span><span class="sep">·</span>
+    total <span class="ms-val">6242ms</span>
+  </p>
+  <div class="timings-bar" role="img" aria-label="Proportional duration breakdown across LangGraph nodes totaling 6242ms">
+    <div class="seg" style="width:31.24%;background:#8fd3ff" title="transcribe: +1950ms (31.2%)">transcribe 31%</div>
+    <div class="seg" style="width:17.53%;background:#b8e1ff" title="translate_in: +1094ms (17.5%)">translate_in 18%</div>
+    <div class="seg" style="width:15.38%;background:#63b3ed" title="retrieve: +960ms (15.4%)">retrieve 15%</div>
+    <div class="seg" style="width:17.05%;background:#ff5c8a" title="respond: +1064ms (17.0%)">respond 17%</div>
+    <div class="seg" style="width:18.74%;background:#ff8fb1" title="translate_out: +1170ms (18.7%)">translate_out 19%</div>
+    <div class="seg" style="width:0.5%;min-width:4px;background:#ffd27a" title="speak: +4ms (0.1%)"></div>
+  </div>
+  <div class="timings-grid">
+    <div class="tcard" style="--c:#8fd3ff"><div class="n">transcribe</div><div class="d">+1950ms</div><div class="c">cumulative 1950ms</div></div>
+    <div class="tcard" style="--c:#b8e1ff"><div class="n">translate_in</div><div class="d">+1094ms</div><div class="c">cumulative 3044ms</div></div>
+    <div class="tcard" style="--c:#63b3ed"><div class="n">retrieve</div><div class="d">+960ms</div><div class="c">cumulative 4004ms</div></div>
+    <div class="tcard" style="--c:#ff5c8a"><div class="n">respond</div><div class="d">+1064ms</div><div class="c">cumulative 5068ms</div></div>
+    <div class="tcard" style="--c:#ff8fb1"><div class="n">translate_out</div><div class="d">+1170ms</div><div class="c">cumulative 6238ms</div></div>
+    <div class="tcard" style="--c:#ffd27a"><div class="n">speak</div><div class="d">+4ms</div><div class="c">cumulative 6242ms</div></div>
+  </div>
+</section>
 
 <section>
   <h2>One voice turn</h2>
