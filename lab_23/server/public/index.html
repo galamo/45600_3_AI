@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab 23 · RAG and GraphRAG</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --panel: #fff; --text: #1c1f24; --muted: #5f6672; --border: #dfe3e8;
+      --accent: #2459b8; --on-accent: #fff; --bad: #b42318; --node: #eaf0fb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15171a; --panel: #1e2125; --text: #e6e8eb; --muted: #a0a7b0; --border: #343940;
+        --accent: #8ab4f8; --on-accent: #10213f; --bad: #f28b82; --node: #25324a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+    header, main { max-width: 1280px; margin: 0 auto; padding: 16px 20px; }
+    h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; color: var(--muted); }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: var(--panel); color: var(--text); }
+    button { border-radius: 6px; padding: 8px 14px; font: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--panel); color: var(--text); }
+    form button { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    button:disabled { opacity: .55; cursor: default; }
+    #examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    #examples button { font-size: 13px; padding: 5px 10px; text-align: left; }
+    #examples span { color: var(--muted); }
+    #status { min-height: 24px; color: var(--muted); }
+    #status.error { color: var(--bad); }
+    .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+    .columns > *, #graphPanel { min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    @media (max-width: 800px) { .columns { grid-template-columns: 1fr; } }
+    h2 { margin: 0; font-size: 18px; }
+    h3 { margin: 16px 0 6px; font-size: 14px; }
+    .how { margin: 2px 0 12px; color: var(--muted); font-size: 13px; }
+    .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+    ul { margin: 0; padding: 0; list-style: none; font-size: 13px; }
+    li { padding: 5px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+    li small { color: var(--muted); }
+    #graphPanel { margin-top: 16px; }
+    #graph { overflow-x: auto; }
+    svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
+    svg .type, svg .rel, svg .hop { fill: var(--muted); font-size: 11px; }
+    svg rect { fill: var(--node); stroke: var(--border); }
+    svg line { stroke: var(--muted); stroke-opacity: .55; }
+    svg marker path { fill: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RAG and GraphRAG, side by side</h1>
+    <p>Both get the same question, the same text chunks and the same model. GraphRAG also gets facts from the graph.</p>
+  </header>
+  <main>
+    <form id="form">
+      <input id="question" aria-label="Question" placeholder="Ask about vendors, services, teams or customers" autocomplete="off" required />
+      <button id="send">Ask both</button>
+    </form>
+    <div id="examples"></div>
+    <div id="status" role="status"></div>
+
+    <div id="result" hidden>
+      <div class="columns">
+        <section>
+          <h2>Vector RAG</h2>
+          <p class="how">Similar chunks → answer</p>
+          <div class="answer" id="ragAnswer"></div>
+          <h3>Chunks in the context</h3>
+          <ul id="chunks"></ul>
+        </section>
+        <section>
+          <h2>GraphRAG</h2>
+          <p class="how">Similar chunks + graph facts → answer</p>
+          <div class="answer" id="graphAnswer"></div>
+          <h3 id="factsTitle"></h3>
+          <ul id="facts"></ul>
+        </section>
+      </div>
+      <section id="graphPanel">
+        <h2>The walk through the graph</h2>
+        <p class="how">Each column is one relation further from the start. Arrows show the direction of the relation.</p>
+        <div id="graph"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const SVG = "http://www.w3.org/2000/svg";
+
+    /** Creates an element and sets its text safely (never innerHTML, the text comes from an LLM). */
+    function el(tag, text = "", parent) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      parent?.append(node);
+      return node;
+    }
+    function svgEl(tag, attrs, parent, text) {
+      const node = document.createElementNS(SVG, tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      if (text) node.textContent = text;
+      parent?.append(node);
+      return node;
+    }
+
+    /** Gives every entity its distance from the start entities. Facts arrive sorted by hop. */
+    function columnsOf(startEntities, facts) {
+      const nodes = new Map(startEntities.map((e) => [e.name, { name: e.name, type: e.type, col: 0 }]));
+      for (const f of facts) {
+        for (const [name, type] of [[f.source, f.sourceType], [f.target, f.targetType]]) {
+          if (!nodes.has(name)) nodes.set(name, { name, type, col: f.hop });
+        }
+      }
+      const columns = [];
+      for (const node of nodes.values()) (columns[node.col] ??= []).push(node);
+      return { nodes, columns };
+    }
+
+    function drawGraph(startEntities, facts) {
+      const W = 150, H = 40, COL = 270, ROW = 62, TOP = 34;
+      const { nodes, columns } = columnsOf(startEntities, facts);
+      const rows = Math.max(...columns.map((c) => c?.length ?? 0));
+      const width = (columns.length - 1) * COL + W + 2, height = TOP + rows * ROW;
+      const svg = svgEl("svg", { width, height, role: "img", "aria-label": "Entities and relations reached from the start" });
+
+      const defs = svgEl("defs", {}, svg);
+      const marker = svgEl("marker", { id: "arrow", viewBox: "0 0 8 8", refX: 8, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+      svgEl("path", { d: "M0 0L8 4L0 8z" }, marker);
+
+      columns.forEach((column, col) => {
+        svgEl("text", { x: col * COL + 1, y: 14, class: "hop" }, svg, col === 0 ? "start" : `hop ${col}`);
+        column.forEach((node, row) => {
+          node.x = col * COL + 1;
+          node.y = TOP + (row + (rows - column.length) / 2) * ROW;
+        });
+      });
+
+      for (const f of facts) {
+        const a = nodes.get(f.source), b = nodes.get(f.target);
+        const sameColumn = a.col === b.col;
+        const forward = a.col < b.col;
+        const x1 = sameColumn || !forward ? a.x : a.x + W;
+        const x2 = sameColumn || forward ? b.x : b.x + W;
+        const y1 = a.y + H / 2, y2 = b.y + H / 2;
+        svgEl("line", { x1, y1, x2, y2, "marker-end": "url(#arrow)" }, svg);
+        // The label sits close to the farther node, where lines are spread apart.
+        const far = forward ? 0.68 : 0.32;
+        svgEl("text", { x: x1 + (x2 - x1) * far, y: y1 + (y2 - y1) * far - 4, class: "rel", "text-anchor": "middle" }, svg, f.relation);
+      }
+      for (const node of nodes.values()) {
+        svgEl("rect", { x: node.x, y: node.y, width: W, height: H, rx: 6 }, svg);
+        svgEl("text", { x: node.x + 10, y: node.y + 17 }, svg, node.name);
+        svgEl("text", { x: node.x + 10, y: node.y + 32, class: "type" }, svg, node.type);
+      }
+      $("graph").replaceChildren(svg);
+    }
+
+    function show({ rag, graphRag }) {
+      $("ragAnswer").textContent = rag.answer;
+      $("graphAnswer").textContent = graphRag.answer;
+
+      $("chunks").replaceChildren(...rag.chunks.map((c) => {
+        const li = el("li", c.source + " ");
+        el("small", `similarity ${c.similarity.toFixed(2)}`, li);
+        li.title = c.content;
+        return li;
+      }));
+
+      const { facts, startEntities } = graphRag;
+      $("factsTitle").textContent = facts.length
+        ? `Same chunks, plus ${facts.length} facts`
+        : "Same chunks. No graph facts for this question";
+      $("facts").replaceChildren(...facts.map((f) => {
+        const li = el("li", `${f.source} → ${f.relation} → ${f.target} `);
+        el("small", `hop ${f.hop}, from ${f.document}`, li);
+        return li;
+      }));
+
+      $("result").hidden = false;
+      $("graphPanel").hidden = facts.length === 0;
+      if (facts.length) drawGraph(startEntities, facts);
+    }
+
+    async function ask(question) {
+      const buttons = document.querySelectorAll("button");
+      buttons.forEach((b) => (b.disabled = true));
+      $("status").className = "";
+      $("status").textContent = "Asking both pipelines…";
+      $("result").hidden = true;
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        show(data);
+        $("status").textContent = "";
+      } catch (err) {
+        $("status").className = "error";
+        $("status").textContent = err.message;
+      } finally {
+        buttons.forEach((b) => (b.disabled = false));
+      }
+    }
+
+    $("form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      ask($("question").value);
+    });
+
+    fetch("/api/questions").then((r) => r.json()).then((questions) => {
+      for (const { label, question } of questions) {
+        const button = el("button", question + " ", $("examples"));
+        el("span", label, button);
+        button.addEventListener("click", () => {
+          $("question").value = question;
+          ask(question);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

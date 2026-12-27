@@ -1,0 +1,25 @@
+{
+  "name": "lab-24-telegram-voice-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lab 24: a Telegram bot that answers voice messages with voice messages (STT, LangChain agent, TTS).",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.5.7",
+    "@langchain/langgraph": "^1.8.2",
+    "@langchain/openrouter": "^0.4.31",
+    "dotenv": "^18.0.10",
+    "langchain": "^1.6.14",
+    "telegraf": "^4.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

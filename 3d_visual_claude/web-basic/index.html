@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Inspection drone</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="stage" aria-label="3D view of the inspection drone. Drag to orbit, scroll or pinch to zoom."></main>
+    <div class="controls">
+      <button id="play" type="button">Pause</button>
+      <button id="restart" type="button">Reset</button>
+      <label>Time <input id="scrub" type="range" min="0" max="4" step="0.005" value="0" /> <output id="time">0.000 s</output></label>
+      <label>Speed <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1" /> <output id="speedValue">1.00×</output></label>
+      <label><input id="wireframe" type="checkbox" role="switch" /> Wireframe</label>
+      <button id="reset" type="button">Reset view</button>
+      <p id="reducedNote" hidden>Your system asks for less motion, so the drone starts paused.</p>
+    </div>
+    <section class="hierarchy">
+      <label><input id="wrong" type="checkbox" role="switch" /> Rotate the wrong parent</label>
+      <div id="treeCorrect">
+        <pre>DroneRoot       hovers
+└ Rotor_FL      at the hub, turns
+  └ blades      centered on it</pre>
+        <p>The node that turns has its origin on the hub, so the blades spin in place.</p>
+      </div>
+      <div id="treeWrong" hidden>
+        <pre>DroneRoot       hovers
+└ WrongPivot    at the center, turns
+  └ Rotor_FL    offset to the hub
+    └ blades</pre>
+        <p>The node that turns has its origin at the chassis center. The hub offset becomes the radius of an orbit, shown in red.</p>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

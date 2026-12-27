@@ -1,0 +1,21 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: lab23-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: graphrag_lab23
+    ports:
+      - "127.0.0.1:5436:5432" # 5436 so it can run next to the other labs
+    volumes:
+      - lab23_pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d graphrag_lab23"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lab23_pgvector_data:

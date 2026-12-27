@@ -1,0 +1,23 @@
+{
+  "name": "web-basic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prompts 03 and 04: the inspection drone as a vanilla TypeScript + Three.js viewer, with motion.",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
