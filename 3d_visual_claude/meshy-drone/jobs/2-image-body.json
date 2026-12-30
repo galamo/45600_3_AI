@@ -1,0 +1,9 @@
+{
+  "title": "Image to 3D: stationary body",
+  "tool": "create_upload, then image_to_3d",
+  "credits": 15,
+  "sends": ["reference/drone.png (your own image)", "texture_prompt", "settings"],
+  "reference": "reference/drone.png",
+  "settings": { "model_type": "smart-topology", "ai_model": "meshy-t2", "target_polycount": 15000, "enable_pbr": true, "texture_resolution": "2k", "target_formats": ["glb"] },
+  "texture_prompt": "Keep the design in the image. Symmetric palm-sized inspection drone body without blades. Matte dark graphite body, arms and four circular guard rings, one even color. Distinct round motor hubs. Darker matte top cover. Amber orange front lens. Bright cyan light strip. Clean matte surfaces, no scratches, no text, no logo, no painted shadows, no background."
+}

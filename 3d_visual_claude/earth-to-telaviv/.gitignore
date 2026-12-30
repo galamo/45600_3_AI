@@ -1,0 +1,5 @@
+# too large for GitHub (100 MB per-file limit) / regenerable
+*.blend
+*.blend1
+textures/
+frames/

@@ -1,0 +1,51 @@
+* { box-sizing: border-box; }
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #c3c6c9;
+  color: #1d2023;
+  font: 15px/1.4 system-ui, sans-serif;
+}
+.stage { position: fixed; inset: 0; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage canvas { touch-action: none; }
+
+.message {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  width: min(44ch, calc(100vw - 32px));
+  margin: 0;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.message p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.message button { margin: 0 4px 8px; background: #f4f5f6; }
+
+.controls {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 4px;
+  border-radius: 10px;
+  background: #f4f5f6;
+}
+.controls > * { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 10px; white-space: nowrap; }
+button, .file { min-height: 44px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; cursor: pointer; }
+button:hover, .file:hover { background: #e2e4e6; }
+.play { min-width: 76px; justify-content: center; background: #1d2023; color: #fff; }
+.play:hover { background: #3a3f44; }
+.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+select { min-height: 32px; max-width: 46vw; border: 1px solid #a9adb1; border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+input[type="range"] { width: 110px; accent-color: #1d2023; }
+output { min-width: 3.6em; font-variant-numeric: tabular-nums; }
+:focus-visible, .file:focus-within { outline: 2px solid #1d2023; outline-offset: 1px; }

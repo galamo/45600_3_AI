@@ -25,6 +25,70 @@ npm run dev
 
 The server uses **long polling**: it asks Telegram for new messages, so you need no public URL. Run only one copy per bot, or Telegram returns a `409 Conflict` error.
 
+## How the communication works
+
+Your phone, Telegram Desktop and the server never talk to each other directly. Everything goes through Telegram's cloud.
+
+```mermaid
+flowchart LR
+  subgraph account["Your Telegram account"]
+    phone["Phone app"]
+    desktop["Telegram Desktop"]
+  end
+  cloud["Telegram cloud<br/>stores the chat"]
+  server["Bot server<br/>npm run dev"]
+  router["OpenRouter<br/>speech and chat models"]
+
+  phone <-->|"sync"| cloud
+  desktop <-->|"sync"| cloud
+  server <-->|"get messages, send replies"| cloud
+  server <-->|"API calls"| router
+```
+
+One voice message, step by step:
+
+```mermaid
+sequenceDiagram
+  participant P as Phone
+  participant D as Telegram Desktop
+  participant T as Telegram cloud
+  participant S as Bot server
+  participant O as OpenRouter
+
+  S->>T: Any new messages? (long polling)
+  P->>T: Voice message
+  T-->>D: Sync your voice message
+  T-->>S: New message with chat id and file id
+  S->>T: Download the audio
+  T-->>S: OGG file
+  S->>O: Speech to text
+  O-->>S: Your words
+  S->>O: Ask the agent's chat model
+  O-->>S: Answer
+  S->>O: Text to speech
+  O-->>S: MP3 file
+  S->>T: Send voice reply to the chat id
+  T-->>P: Reply
+  T-->>D: Same reply
+```
+
+The server replies to a **chat id**, not to a device. It does not know whether you wrote from the phone or the computer. Telegram delivers the reply to every device signed in to the same account.
+
+### The reply is on my phone but not on my computer
+
+- **Telegram Desktop uses another account.** This is the first thing to check: compare the phone number in **Settings** on both. Each account has its own private chat with the bot, so one account never sees the other's messages.
+
+```mermaid
+flowchart LR
+  phone["Phone<br/>account A"] <--> chatA["Chat A with the bot<br/>message and reply"]
+  desktop["Telegram Desktop<br/>account B"] <--> chatB["Chat B with the bot<br/>empty"]
+  chatA <--> server["Bot server"]
+  chatB <--> server
+```
+
+- **Telegram Desktop is not in sync.** If the account is the same, look for "Connecting..." or "Updating...", then quit and reopen the app. Also check that you opened the same bot username on both.
+- **You are looking at the terminal.** The server prints a line when it starts, and errors. It does not print messages or replies.
+
 ## Files (`server/src`)
 
 | File | What it does |

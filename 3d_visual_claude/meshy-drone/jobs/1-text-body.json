@@ -1,0 +1,9 @@
+{
+  "title": "Text to 3D: stationary body",
+  "tool": "text_to_3d_preview, then text_to_3d_refine",
+  "credits": 15,
+  "sends": ["prompt", "texture_prompt", "settings"],
+  "prompt": "A single palm-sized inspection quadcopter drone body, without propeller blades. Perfectly symmetric left to right. A rounded, slightly long box body with a flat top cover. Four straight arms reach diagonally to four identical round motor hubs, one at each corner of a square. Each hub is a short, clearly separate cylinder with an empty flat top. Around each hub stands one thin, open circular guard ring, held by three slim struts. The four rings do not touch each other or the body. One round camera lens on the front. A thin light strip runs around the front edge of the top cover. Clean hard-surface shapes, smooth matte surfaces, no small surface detail. Level pose. One object only: no ground, no stand, no background, no text, no logo.",
+  "settings": { "ai_model": "meshy-t2", "target_polycount": 15000, "enable_pbr": true, "texture_resolution": "2k", "target_formats": ["glb"] },
+  "texture_prompt": "Matte dark graphite body, arms and guard rings, one even color. Darker matte top cover. Amber orange front lens. Bright cyan light strip. No scratches, no dirt, no text, no logo, no painted shadows."
+}

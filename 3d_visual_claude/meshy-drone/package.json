@@ -1,0 +1,27 @@
+{
+  "name": "meshy-drone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prompt 18: Meshy generation prompts, and local tools to inspect and repair the mesh.",
+  "scripts": {
+    "plan": "tsx src/plan.ts",
+    "inspect": "tsx src/inspect.ts",
+    "samples": "tsx src/make-samples.ts",
+    "repair": "/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python-exit-code 1 --python blender/replace_rotors.py --",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

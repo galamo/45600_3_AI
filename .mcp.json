@@ -6,6 +6,17 @@
       "headers": {
         "Authorization": "Bearer dummy-ticket-token"
       }
+    },
+    "blender": {
+      "type": "stdio",
+      "command": "${HOME}/.local/bin/uv",
+      "args": [
+        "run",
+        "--frozen",
+        "--directory",
+        "${HOME}/Library/Application Support/Claude/Claude Extensions/ant.dir.gh.blender.blender-mcp",
+        "blender-mcp"
+      ]
     }
   }
 }

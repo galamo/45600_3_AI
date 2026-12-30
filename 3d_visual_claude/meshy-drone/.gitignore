@@ -1,0 +1,7 @@
+node_modules
+.env
+.DS_Store
+models/meshy-*
+models/*.blend1
+reference/*
+!reference/readme.md

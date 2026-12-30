@@ -1,0 +1,8 @@
+{
+  "title": "Text to 3D: one reusable rotor (optional)",
+  "tool": "text_to_3d_preview",
+  "credits": 5,
+  "sends": ["prompt", "settings"],
+  "prompt": "A single small drone propeller with exactly two straight blades, opposite each other, joined by one small round hub in the exact center. The blades have the same length and shape, a slight twist and rounded tips. The propeller lies flat and level. Clean hard-surface shape, smooth matte surface. One object only: no motor, no guard ring, no drone body, no ground, no background, no text.",
+  "settings": { "ai_model": "meshy-t2", "target_polycount": 2000, "should_texture": false, "target_formats": ["glb"] }
+}
